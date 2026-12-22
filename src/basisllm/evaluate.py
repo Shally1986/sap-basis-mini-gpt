@@ -17,7 +17,7 @@ from .utils import pick_device, resolve_path, set_seed, write_json
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate a BasisMini checkpoint.")
     parser.add_argument("--checkpoint", default="checkpoints/mini/best.pt")
-    parser.add_argument("--data-dir", default="data/processed")
+    parser.add_argument("--data-dir", default="data/training")
     parser.add_argument("--splits", nargs="+", default=["val", "test"])
     parser.add_argument("--samples", type=int, default=4)
     parser.add_argument("--sample-offset", type=int, default=0)

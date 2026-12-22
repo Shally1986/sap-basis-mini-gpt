@@ -30,11 +30,10 @@ def main() -> None:
     print("[data] source rows:", stats["source_rows"])
     print("[data] kept rows:", stats["rows_after_cleaning"])
     print(
-        "[data] dropped -> empty=%d short=%d too_long=%d pii=%d bad_title=%d duplicate=%d"
+        "[data] dropped -> empty=%d short=%d pii=%d bad_title=%d duplicate=%d"
         % (
             stats["dropped_empty"],
             stats["dropped_short"],
-            stats["dropped_too_long"],
             stats["dropped_pii"],
             stats["dropped_bad_title"],
             stats["dropped_duplicate"],
@@ -45,6 +44,7 @@ def main() -> None:
     print("[data] split fractions:", stats["split_fractions"])
     print("[data] split groups:", stats["split_groups_count"])
     print("[data] chars:", stats["chars"])
+    print("[data] long sections:", stats["long_sections"])
     print("[data] words:", stats["words"])
     print("[data] sample titles:", stats["sample_titles"][:5])
 

@@ -16,13 +16,13 @@ train:
   warmup_steps: 40
   weight_decay: 0.1
   grad_clip: 1.0
-  eval_interval: 30
-  patience: 3
+  eval_interval: 50
+  patience: 4
   seed: 1337
   out_dir: checkpoints/base
   device: auto
   dtype: bf16
-  log_every: 10
+  log_every: 20
 data:
-  data_dir: data/processed
+  data_dir: data/training
   tokenizer_path: checkpoints/tokenizer.json

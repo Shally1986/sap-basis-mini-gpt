@@ -1,8 +1,8 @@
 {
   "run_name": "mini",
   "checkpoint": "checkpoints/mini/best.pt",
-  "checkpoint_step": 1160,
-  "checkpoint_val_loss": 3.0326075472795004,
+  "checkpoint_step": 1380,
+  "checkpoint_val_loss": 3.1095654977249505,
   "model_parameters": 5344512,
   "model_config": {
     "vocab_size": 2048,
@@ -19,20 +19,20 @@
   "dtype": "bf16",
   "splits": {
     "val": {
-      "loss": 3.032608,
-      "perplexity": 20.7513,
-      "scored_tokens": 231013,
-      "examples": 346,
-      "blocks": 262,
-      "eval_seconds": 1.33
+      "loss": 3.109565,
+      "perplexity": 22.4113,
+      "scored_tokens": 346571,
+      "examples": 358,
+      "blocks": 375,
+      "eval_seconds": 1.6
     },
     "test": {
-      "loss": 2.921465,
-      "perplexity": 18.5685,
-      "scored_tokens": 250538,
-      "examples": 345,
-      "blocks": 281,
-      "eval_seconds": 0.61
+      "loss": 3.004745,
+      "perplexity": 20.1811,
+      "scored_tokens": 380152,
+      "examples": 358,
+      "blocks": 408,
+      "eval_seconds": 0.87
     }
   },
   "samples": [
@@ -40,25 +40,17 @@
       "id": "row_02323",
       "group": "03",
       "prompt": "Explain Build/Assemble in an SAP Basis troubleshooting context.",
-      "generated": "The SAP Build Work Zone is a registered SAP Build Work Zone application and the initial setup.\n## Prerequisites\n- You have the SAP BTP cockpit.\n- You have a global account administrator, or you'd like to set up your subaccount.\n## Procedure\n1. Get the subaccount that you are entitled to the Cloud Foundry subaccount.\n2. Create a subaccount in the Cloud Foundry environment.\n3. Choose a subaccount from the global account that you want to be assigned to.\n4. Choose Create and choose Create a Subaccount buttons .\n5. Enter a name for your new subaccount.\n3. Choose the Subaccounts page, choose Create Space .\n##  Note\nYou've enabled Cloud Foundry and the subaccount for the subaccount.\n3. Select the subaccount to which you",
-      "generated_chars": 723,
-      "generation_seconds": 5.45
+      "generated": "The Multitenant Applications app enables you to deploy and configure the multitenant application and deployed the subscription to the multitenant application.\n## Context\nYou can use the HTML5 application repository using the HTML5 application repository. See Deploy the Multitenant Applications for ABAP Development Tools for SAP BTP ABAP environment.\n##  Note\nIf you have created an SAP Fiori application for the Cloud Foundry environment, you can deploy the application router to the SAP BTP cockpit and add the application router to the SAP BTP cockpit to the multitenant application. See Using the Cloud Foundry Environment [page 2534].\n## Procedure\n1. Log on to the Cloud Foundry Environment using the SAP BTP cockpit.\n2. Go to Applications and choose the tile.\n3. Choose Create Service Instance in the Cloud",
+      "generated_chars": 814,
+      "generation_seconds": 4.57
     },
     {
-      "id": "row_02324",
-      "group": "04",
-      "prompt": "How do I handle Build/Test in SAP Basis troubleshooting?",
-      "generated": "In the ABAP environment, you can create a service instance of the ABAP environment.\n## Context\nThis service is a service key for the ABAP environment.\n## Procedure\n1. Open the environment environment as a service key.\n2. Go to the ABAP environment instance of the ABAP environment.\n##  Note\nThe entities are not available.\nTo learn how to create an ABAP environment, see How to Create a Service Instances.\n3. Choose Create .\n4. Choose the instance for the service key that you are using.\n##  Note\nTo create a new service key, select the instance and choose the service key for the new service key.\n5. In the Service Key section, select the name of the service key.\n5. Choose the name for the service key.\n##  Note\nIf the service",
-      "generated_chars": 731,
-      "generation_seconds": 4.35
-    },
-    {
-      "id": "row_01130",
-      "group": "1.1",
-      "prompt": "What should I check for What is SAP Analysis for Microsoft Office, edition for SAP Analytics Cloud?",
-      "generated": "With the SAP BTP cockpit, you can find information about the available functions and the setup of your platform.\n## Prerequisites\n- You have the SAP BTP cockpit and choose the SAP BTP cockpit.\n- You have the SAP Analytics Cloud system in your global account.\n- You have the Cockpit Trial Account Administrator in the SAP BTP cockpit.\n- You have an navigation to your subaccount.\n- You have the SAP Subscription Billing Cloud tenant. See SAP Subscription Billing.\n- To create a formation of type Integration with SAP Ariba Central Infrastructure for Monitoring [page 2080].\n## Procedure\n1. In the SAP BTP cockpit, navigate to your subaccount in SAP BTP cockpit.\n2. In the navigation area, choose Security Trust",
-      "generated_chars": 709,
-      "generation_seconds": 4.26
+      "id": "row_01139",
+      "group": "1.4.3",
+      "prompt": "Explain About the documentation set in an SAP Basis troubleshooting context.",
+      "generated": "The Multitenant Applications app enables you to deploy the application router to the multitenant application.\n## Context\nThe application router supports the multitenant application (for example, which is used to access the application router. It's the multitenant application router to a multitenant application using the Cloud Foundry environment. It is required to use the Cloud Foundry environment variable for the consumer tenant.\n## Procedure\n1. Navigate to the Cloud Foundry subaccount in which you have created an application provider. See Deploy your application to the Cloud Foundry Environment [page 2519].\n2. Create a multitenant application in the Cloud Foundry environment using the Cloud Foundry environment.\n3. Choose Create Service Instance and choose Create Service Instance .\n4. In the subscription, choose Create Service Instance .\n5.",
+      "generated_chars": 853,
+      "generation_seconds": 4.18
     }
   ],
   "sample_settings": {

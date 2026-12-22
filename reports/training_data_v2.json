@@ -1,0 +1,57 @@
+{
+  "version": 2,
+  "seed": 1337,
+  "train": {
+    "examples": 4554,
+    "response_chars_total": 10255547,
+    "response_chars_mean": 2252.0,
+    "response_chars_max": 83833,
+    "synthetic_examples": 1693,
+    "real_examples": 2861
+  },
+  "val": {
+    "examples": 358,
+    "response_chars_total": 1525055,
+    "response_chars_mean": 4259.9,
+    "response_chars_max": 264923,
+    "synthetic_examples": 0,
+    "real_examples": 358
+  },
+  "test": {
+    "examples": 358,
+    "response_chars_total": 1599303,
+    "response_chars_mean": 4467.3,
+    "response_chars_max": 247549,
+    "synthetic_examples": 0,
+    "real_examples": 358
+  },
+  "synthetic_test_unseen_cards": {
+    "examples": 307,
+    "response_chars_total": 335271,
+    "response_chars_mean": 1092.1,
+    "response_chars_max": 1966,
+    "synthetic_examples": 307,
+    "real_examples": 0
+  },
+  "sources": {
+    "real_dataset_parquet": {
+      "train": 2861,
+      "val": 358,
+      "test": 358
+    },
+    "synthetic_kb_qa": {
+      "train": 1693,
+      "test_unseen_cards": 307
+    }
+  },
+  "synthetic_in_train_generators": {
+    "procedural": 857,
+    "opencode_free_model": 836
+  },
+  "notes": [
+    "Real dataset sections include all kept rows (no 12,000-character cap).",
+    "Synthetic Q&A is derived only from 22 training cards; 4 holdout cards are excluded from synthetic training.",
+    "Validation/test for LLM early stopping and real-section metrics use real dataset sections only.",
+    "Synthetic unseen-card Q&A is a separate LLM evaluation set, not used for early stopping."
+  ]
+}

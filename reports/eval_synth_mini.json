@@ -1,0 +1,55 @@
+{
+  "run_name": "mini",
+  "checkpoint": "checkpoints/mini/best.pt",
+  "checkpoint_step": 1380,
+  "checkpoint_val_loss": 3.1095654977249505,
+  "model_parameters": 5344512,
+  "model_config": {
+    "vocab_size": 2048,
+    "block_size": 1024,
+    "n_layer": 6,
+    "n_head": 4,
+    "n_embd": 256,
+    "mlp_hidden": 704,
+    "dropout": 0.1,
+    "bias": false,
+    "tie_weights": true
+  },
+  "device": "cuda",
+  "dtype": "bf16",
+  "splits": {
+    "test": {
+      "loss": 3.784189,
+      "perplexity": 44.0,
+      "scored_tokens": 95071,
+      "examples": 307,
+      "blocks": 126,
+      "eval_seconds": 1.01
+    }
+  },
+  "samples": [
+    {
+      "id": "syn_test_00001",
+      "group": "synthetic_spool-printing-failure",
+      "prompt": "What is the right troubleshooting approach for output request not printing or spool errors?",
+      "generated": "### Collecting evidence for **Application server cannot connect to the database** using `DBACOCKPIT`, `SM21`, `ST11`, `AL11`, `SM51`.\n\nFirst checks:\n- SM50 / SM51: identify which work-process types are affected (Dialog, Background, Update, Enqueue, Spool, ICM) and whether they restart immediately.\n- ST11 / AL11: read dev_w0 and dev_disp traces around the first failure and capture the exact error before any restart.\n- SM21: correlate database, enqueue or OS messages at the same timestamp.\n- OS: check filesystem usage and free space",
+      "generated_chars": 536,
+      "generation_seconds": 4.42
+    },
+    {
+      "id": "syn_test_00002",
+      "group": "synthetic_authorization-failures",
+      "prompt": "Please list the main checks for authorization failures in SU53 or STAUTHTRACE in priority order.",
+      "generated": "### SU01D: check for dispatcher, wait time, wait time, wait time, and wait time. Correlate with SM37: check for recurrence, time and ST11 for execution time-change, and warnings. Check SM37 for the affected time, including user, client and program for, transaction, and action. SM66 for all instances and SM50 for work-process states and long-running dialog steps or jobs. ST03N and STAD to confirm the affected user, program, user, program, and time window. If the slowdown is the dominant component, verify free dispatcher status, schedule or scheduler errors.",
+      "generated_chars": 562,
+      "generation_seconds": 3.87
+    }
+  ],
+  "sample_settings": {
+    "max_new_tokens": 160,
+    "temperature": 0.7,
+    "top_k": 40,
+    "top_p": 0.9,
+    "seed": 42
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "vocab_size": 2048,
+  "learned_merges": 1787,
+  "base_byte_tokens": 256,
+  "special_tokens": [
+    "<|pad|>",
+    "<|system|>",
+    "<|user|>",
+    "<|assistant|>",
+    "<|end|>"
+  ],
+  "train_max_chars": 4000000,
+  "bpe_train_seconds": 5.46,
+  "splits": {
+    "train": {
+      "examples": 2765,
+      "chars_response": 6602101,
+      "mean_tokens_per_example": 754.3,
+      "p50_tokens": 559,
+      "p95_tokens": 2008,
+      "p99_tokens": 3102,
+      "max_tokens": 4017,
+      "chars_per_token": 3.165
+    },
+    "val": {
+      "examples": 346,
+      "chars_response": 856900,
+      "mean_tokens_per_example": 774.3,
+      "p50_tokens": 588,
+      "p95_tokens": 1967,
+      "p99_tokens": 3048,
+      "max_tokens": 4383,
+      "chars_per_token": 3.199
+    },
+    "test": {
+      "examples": 345,
+      "chars_response": 912277,
+      "mean_tokens_per_example": 834.0,
+      "p50_tokens": 693,
+      "p95_tokens": 2072,
+      "p99_tokens": 2678,
+      "max_tokens": 3515,
+      "chars_per_token": 3.171
+    }
+  }
+}

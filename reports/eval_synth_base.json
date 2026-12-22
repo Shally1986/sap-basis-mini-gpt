@@ -1,0 +1,55 @@
+{
+  "run_name": "base",
+  "checkpoint": "checkpoints/base/best.pt",
+  "checkpoint_step": 1300,
+  "checkpoint_val_loss": 3.1242876379199402,
+  "model_parameters": 7867776,
+  "model_config": {
+    "vocab_size": 2048,
+    "block_size": 1024,
+    "n_layer": 4,
+    "n_head": 6,
+    "n_embd": 384,
+    "mlp_hidden": 1024,
+    "dropout": 0.1,
+    "bias": false,
+    "tie_weights": true
+  },
+  "device": "cuda",
+  "dtype": "bf16",
+  "splits": {
+    "test": {
+      "loss": 3.706623,
+      "perplexity": 40.7161,
+      "scored_tokens": 95071,
+      "examples": 307,
+      "blocks": 126,
+      "eval_seconds": 1.08
+    }
+  },
+  "samples": [
+    {
+      "id": "syn_test_00001",
+      "group": "synthetic_spool-printing-failure",
+      "prompt": "What is the right troubleshooting approach for output request not printing or spool errors?",
+      "generated": "### Many requests waiting or no free dialog work processes\n\n**Likely causes**\n- Long-running reports, RFC calls or dialog steps occupying work processes\n- Database waits blocking many work processes at once\n- Too many concurrent users or RFC connections for the configured work-process count or operation mode\n- Stopped or stuck work processes reducing available capacity\n\n**Checks to run**\n1. SM66: list running, waiting, held and stopped work processes with the associated user, client, program, transaction and action.\n2. SM50: check per-instance work-process status and any sto",
+      "generated_chars": 581,
+      "generation_seconds": 3.41
+    },
+    {
+      "id": "syn_test_00002",
+      "group": "synthetic_authorization-failures",
+      "prompt": "Please list the main checks for authorization failures in SU53 or STAUTHTRACE in priority order.",
+      "generated": "### RFC connection fails in SM59\n\n**Likely causes**\n- Incorrect destination settings such as host, system number or port, client, user or password, language or connection type\n- Network, firewall or DNS issue, or target system or service down\n- Gateway not reachable, or registered RFC server program not running\n- User locked or expired, missing authorization, or across the SM59\n\n**Checks to run**\n1. SM59: open the destination and check connection type, target host and system number or URL, client, logon user and language, and security settings; run Connection Test and read the exact error. Never paste",
+      "generated_chars": 608,
+      "generation_seconds": 2.79
+    }
+  ],
+  "sample_settings": {
+    "max_new_tokens": 160,
+    "temperature": 0.7,
+    "top_k": 40,
+    "top_p": 0.9,
+    "seed": 42
+  }
+}

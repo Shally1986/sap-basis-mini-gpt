@@ -9,38 +9,49 @@
     "<|assistant|>",
     "<|end|>"
   ],
-  "train_max_chars": 4000000,
-  "bpe_train_seconds": 5.46,
+  "training_text_characters": 10601005,
+  "max_chars_used": "all (no cap)",
+  "bpe_train_seconds": 9.99,
   "splits": {
     "train": {
-      "examples": 2765,
-      "chars_response": 6602101,
-      "mean_tokens_per_example": 754.3,
-      "p50_tokens": 559,
-      "p95_tokens": 2008,
-      "p99_tokens": 3102,
-      "max_tokens": 4017,
-      "chars_per_token": 3.165
+      "examples": 4554,
+      "chars_response": 10255547,
+      "mean_tokens_per_example": 694.3,
+      "p50_tokens": 468,
+      "p95_tokens": 1999,
+      "p99_tokens": 3843,
+      "max_tokens": 12842,
+      "chars_per_token": 3.244
     },
     "val": {
-      "examples": 346,
-      "chars_response": 856900,
-      "mean_tokens_per_example": 774.3,
-      "p50_tokens": 588,
-      "p95_tokens": 1967,
-      "p99_tokens": 3048,
-      "max_tokens": 4383,
-      "chars_per_token": 3.199
+      "examples": 358,
+      "chars_response": 1525055,
+      "mean_tokens_per_example": 1070.8,
+      "p50_tokens": 702,
+      "p95_tokens": 2847,
+      "p99_tokens": 5817,
+      "max_tokens": 29977,
+      "chars_per_token": 3.978
     },
     "test": {
-      "examples": 345,
-      "chars_response": 912277,
-      "mean_tokens_per_example": 834.0,
-      "p50_tokens": 693,
-      "p95_tokens": 2072,
-      "p99_tokens": 2678,
-      "max_tokens": 3515,
-      "chars_per_token": 3.171
+      "examples": 358,
+      "chars_response": 1599303,
+      "mean_tokens_per_example": 1164.5,
+      "p50_tokens": 667,
+      "p95_tokens": 2697,
+      "p99_tokens": 6668,
+      "max_tokens": 42483,
+      "chars_per_token": 3.836
+    },
+    "synthetic_unseen_cards": {
+      "examples": 307,
+      "chars_response": 335271,
+      "mean_tokens_per_example": 418.4,
+      "p50_tokens": 420,
+      "p95_tokens": 647,
+      "p99_tokens": 656,
+      "max_tokens": 660,
+      "chars_per_token": 2.61
     }
   }
 }

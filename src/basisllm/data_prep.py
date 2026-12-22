@@ -24,7 +24,6 @@ SOURCE_URL = (
 )
 EXPECTED_ROWS = 3931
 EXPECTED_PARQUET_BYTES = 4_100_941
-MAX_BODY_CHARS = 12_000
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 PHONE_CANDIDATE_RE = re.compile(r"(?<![\d.])(?:\+?\d[\d().\- ]{7,}\d)(?![\d.])")
@@ -211,13 +210,12 @@ def prepare_dataset(
         "null_contents": int(df["content"].isna().sum()),
         "dropped_empty": 0,
         "dropped_short": 0,
-        "dropped_too_long": 0,
         "dropped_pii": 0,
         "pii_drops_by_kind": {"email": 0, "phone": 0},
         "dropped_bad_title": 0,
         "dropped_duplicate": 0,
         "rows_after_cleaning": 0,
-        "max_body_chars": MAX_BODY_CHARS,
+        "max_body_chars": None,
     }
 
     seen_hashes: set[str] = set()
@@ -241,9 +239,6 @@ def prepare_dataset(
         body = clean_content(raw_content, raw_header)
         if len(body) < 80:
             stats["dropped_short"] += 1
-            continue
-        if len(body) > MAX_BODY_CHARS:
-            stats["dropped_too_long"] += 1
             continue
         digest = hashlib.sha1(re.sub(r"\s+", " ", body).strip().lower().encode("utf-8")).hexdigest()
         if digest in seen_hashes:
@@ -296,7 +291,7 @@ def prepare_dataset(
                 "Drop rows containing email addresses or phone-shaped PII candidates",
                 "Remove duplicated leading markdown heading from content",
                 "Drop bodies shorter than 80 characters after cleaning",
-                "Drop bodies longer than 12,000 characters (reference-table dumps) to avoid a few giant rows dominating training",
+                "Keep all body lengths, including large reference-table sections (no maximum character cap)",
                 "Drop exact duplicates after whitespace/case normalisation",
                 "Group-aware split by the first three section-number levels (numbered sections) or 'misc'",
             ],
@@ -313,6 +308,11 @@ def prepare_dataset(
                 "p95_response": _percentile(body_chars, 0.95),
                 "p99_response": _percentile(body_chars, 0.99),
                 "max_response": int(max(body_chars, default=0)),
+            },
+            "long_sections": {
+                "over_12k_chars": int(sum(1 for c in body_chars if c > 12_000)),
+                "over_24k_chars": int(sum(1 for c in body_chars if c > 24_000)),
+                "max_chars": int(max(body_chars, default=0)),
             },
             "words": {
                 "response_mean": round(sum(body_words) / max(1, len(body_words)), 1),
