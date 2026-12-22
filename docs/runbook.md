@@ -1,10 +1,12 @@
-# Runbook — Reproduce BasisMini from a Fresh Clone
+# Runbook — Reproduce BasisMini v2 (Grounded Helper + Full-Data Tiny LLM)
 
 All commands are PowerShell, run from the repository root:
 
 ```powershell
 cd sap-basis-mini-gpt
 ```
+
+> Raw Hugging Face data, processed JSONL, tokenizer files and checkpoints are local/gitignored. Curated cards and the 2,000 synthetic Q&A pairs are committed and public-safe.
 
 ## 1. Environment (one-time; already done)
 
@@ -20,83 +22,97 @@ uv pip install -e ".[dev]"
 
 Expected: `cuda_available: true`, `gpu_name: 8 GB NVIDIA GPU`, `bf16_matmul_ok: true`.
 
-## 2. Data preparation (downloads the dataset locally)
+## 2. Real dataset v2 (all kept rows, no character cap)
 
 ```powershell
 .venv\Scripts\python.exe scripts\prepare_data.py
 ```
 
-What it does:
+- Downloads only `data/train-00000-of-00001.parquet` into `data/raw/` (never `trans.csv`).
+- Drops 181 short rows, 108 PII rows and 65 duplicates; **keeps all lengths** (121 rows >12k chars, 32 >24k, max 264,923 chars).
+- Writes `data/processed/{train,val,test}.jsonl` (2,861 / 358 / 358) and `reports/data_stats.json`.
 
-- downloads only `data/train-00000-of-00001.parquet` from `orkungedik/SAP-basis-dataset` into `data/raw/` (gitignored);
-- never downloads `trans.csv`;
-- removes PII/contact rows, short/long rows and duplicates;
-- writes `data/processed/{train,val,test}.jsonl` and `reports/data_stats.json`.
+## 3. Curated KB and synthetic Q&A (already committed)
 
-Expected summary: 3,931 source rows → 3,456 kept; splits 2,765 / 346 / 345 (80.0% / 10.0% / 10.0%).
+- `knowledge/basis_kb.yaml` — 26 original cards.
+- `knowledge/retrieval_eval.yaml` — 52 curated + 6 out-of-scope evaluation questions.
+- `knowledge/synthetic/{train.jsonl, test_unseen_cards.jsonl, manifest.json}` — 1,693 train + 307 unseen-card test pairs.
 
-> Re-running overwrites `reports/data_stats.json` deterministically (seed 42). Raw and processed data stay local and are gitignored.
-
-## 3. Tokenizer (from scratch)
-
-```powershell
-.venv\Scripts\python.exe scripts\build_tokenizer.py --vocab-size 2048 --max-chars 4000000
-```
-
-Expected: ~5.5 s; vocab 2,048; 1,787 merges; `checkpoints/tokenizer.json`; stats in `reports/tokenizer_stats.json`.
-
-## 4. Train
+To regenerate the 2,000 synthetic pairs (optional; needs `opencode-cli.exe` and zero-cost OpenCode Go model access; free-tier limits may apply):
 
 ```powershell
-.venv\Scripts\python.exe -m basisllm.train --config configs/mini.yaml
-.venv\Scripts\python.exe -m basisllm.train --config configs/base.yaml
+.venv\Scripts\python.exe scripts\generate_synthetic.py
 ```
 
-Expected (8 GB NVIDIA GPU, bf16):
+- Uses `opencode-go/subq-savant-1.4-free`, `opencode-go/iceman-contributor-free`, `opencode-go/beam-contributor` (all $0/1M per OpenCode pricing; `beam-contributor` is limited-time/region).
+- 130 calls total (5 per card, 12 pairs per call, 6 workers) took ~19 min in this session.
+- Raw responses are cached locally in `data/synthetic_cache_go/` (gitignored); committed outputs are validated against source cards (allowed tcodes only, no SAP Notes, no meta text, overlap checks). 15 external candidates were rejected in the committed run.
 
-| Run | Time | Best val loss | Best val ppl | Peak VRAM |
-|---|---:|---:|---:|---:|
-| mini | ~156 s | 3.0326 (step 1160) | 20.75 | 1,916.6 MB |
-| base | ~125 s | 3.0155 (step 1020) | 20.40 | 1,491.1 MB |
-
-Artifacts per run:
-
-- `checkpoints/<name>/best.pt`, `latest.pt`, `tokenizer.json` (self-contained checkpoint dir; all gitignored);
-- `runs/<name>/metrics.jsonl` (every training step + eval, gitignored);
-- `reports/training_<name>.json` (committed summary).
-
-Training logs print every 10 steps and at every evaluation. Early stopping uses patience 3 evaluations without validation improvement.
-
-## 5. Evaluate
+## 4. Build v2 training files and tokenizer
 
 ```powershell
-.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints/mini/best.pt --samples 3 --max-new-tokens 180
-.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints/base/best.pt --samples 3 --max-new-tokens 180
+.venv\Scripts\python.exe scripts\prepare_training_v2.py
+.venv\Scripts\python.exe scripts\build_tokenizer.py
 ```
 
-Outputs: `reports/eval_mini.json`, `reports/eval_base.json` (metrics + sample generations).
+Expected:
 
-Expected metrics:
+- `data/training/train.jsonl` = 2,861 real + 1,693 synthetic = 4,554 examples; `val/test` = 358 real sections each; `data/training_synth_eval/test.jsonl` = 307 pairs; summary in `reports/training_data_v2.json`.
+- Tokenizer: BPE on **100% of 10,601,005 characters** (no cap), ~10 s, vocab 2,048, 1,787 merges → `checkpoints/tokenizer.json`; stats in `reports/tokenizer_stats.json`.
 
-| Model | Val loss | Val ppl | Test loss | Test ppl |
-|---|---:|---:|---:|---:|
-| mini | 3.0326 | 20.75 | 2.9215 | 18.57 |
-| base | 3.0155 | 20.40 | 2.9005 | 18.18 |
+## 5. Train the tiny LLMs (v2)
 
-## 6. Reports and plots
+```powershell
+.venv\Scripts\python.exe -m basisllm.train --config configs\mini.yaml
+.venv\Scripts\python.exe -m basisllm.train --config configs\base.yaml
+```
+
+Expected (8 GB NVIDIA GPU, bf16; configs use `data_dir: data/training`):
+
+| Run | Planned steps | Best step | Best val loss / ppl | Wall time | Peak VRAM |
+|---|---:|---:|---:|---:|---:|
+| `mini` | 1,930 | 1,380 | 3.1096 / 22.41 | 192.5 s | 1,919.6 MB |
+| `base` | 2,580 | 1,300 | 3.1243 / 22.74 | 157.0 s | 1,494.2 MB |
+
+Artifacts: `checkpoints/<name>/{best.pt,latest.pt,tokenizer.json}` (local), `runs/<name>/metrics.jsonl` (local), `reports/training_<name>.json` (committed). v1 checkpoints were preserved under `checkpoints/v1/` on a local GPU; v1 reports under `reports/v1/`.
+
+## 6. Evaluate tiny LLMs v2
+
+```powershell
+# real held-out sections
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints\mini\best.pt --samples 2
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints\base\best.pt --samples 2
+
+# synthetic Q&A from 4 unseen cards (not in synthetic training)
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints\mini\best.pt --data-dir data\training_synth_eval --splits test --samples 2 --out reports\eval_synth_mini.json
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints\base\best.pt --data-dir data\training_synth_eval --splits test --samples 2 --out reports\eval_synth_base.json
+```
+
+Expected:
+
+| Model | Real val ppl | Real test ppl | Synthetic unseen-card ppl |
+|---|---:|---:|---:|
+| `mini` | 22.41 | 20.18 | 44.00 |
+| `base` | 22.74 | 20.51 | 40.72 |
+
+## 7. Evaluate retrieval-grounded helper
+
+```powershell
+.venv\Scripts\python.exe scripts\evaluate_retrieval.py
+.venv\Scripts\python.exe -m basisllm.retrieval "Transport import in STMS fails with return code 8"
+```
+
+Expected `reports/retrieval_eval.json`: 58 cases (52 curated + 6 out-of-scope); top-1/top-3/MRR = 100%/100%/1.000; grounded-answer accuracy 100%; OOS no-match 100%; 26 cards + 3,577 dataset sections; index ~2.3 s; mean answer ~15 ms.
+
+## 8. Reports / charts
 
 ```powershell
 .venv\Scripts\python.exe scripts\make_report.py
 ```
 
-Regenerates:
+Regenerates `reports/summary.json` and `reports/figures/{training_curves,model_comparison,data_overview,results_overview}.png`.
 
-- `reports/summary.json`
-- `reports/figures/training_curves.png`
-- `reports/figures/model_comparison.png`
-- `reports/figures/data_overview.png`
-
-## 7. Local Gradio demo
+## 9. Local combined demo (Layout A)
 
 ```powershell
 .venv\Scripts\python.exe app.py --port 7860
@@ -104,15 +120,12 @@ Regenerates:
 
 Open `http://127.0.0.1:7860`.
 
-- The model selector offers `mini — 5.3M params (default, fast)` and `base — 7.9M params (best held-out loss)`.
-- Example prompts are chosen from a dropdown, which fills the question box; then press **Generate answer**.
-- Decoding settings (temperature, top-p, top-k, max new tokens, seed) are under **Model and decoding settings**.
-- Use `--checkpoint` to change the default checkpoint or set `BASISLLM_CHECKPOINT`.
-- `--share` creates a temporary public Gradio link; **not recommended** for this dataset.
+- Enter a question or select an example dropdown; press **Get grounded answer**.
+- Main output: cited, deterministic grounded answer + status line + **Retrieved sources** panel.
+- Separate accordion: **Experimental: from-scratch tiny LLM note** (mini v2 / base v2, sampling controls). Output is marked unverified and never used for the grounded answer.
+- Use `--checkpoint` or `BASISLLM_CHECKPOINT` to choose the default tiny-LLM checkpoint. `--share` creates a temporary public Gradio link; **not recommended** for this dataset.
 
-The first request loads the checkpoint into GPU memory (if available) or CPU; later requests reuse it.
-
-## 8. Tests, lint and deck
+## 10. Tests, lint and deck
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
@@ -120,38 +133,25 @@ The first request loads the checkpoint into GPU memory (if available) or CPU; la
 .venv\Scripts\python.exe slides\build_deck.py
 ```
 
-- Tests use synthetic tiny corpora and tiny models; they need no dataset, checkpoint or GPU.
-- CI (`.github/workflows/ci.yml`) runs ruff and pytest on CPU PyTorch.
-- `slides/build_deck.py` rebuilds `slides/SAP_Basis_Mini_GPT_PoC.pptx` from `reports/`.
-
-## 9. Useful data inspection commands
-
-```powershell
-# Count kept rows per split
-Get-Content data\processed\train.jsonl | Measure-Object -Line
-
-# Show first processed example (local only; do not paste raw data into public issues)
-Get-Content data\processed\train.jsonl -TotalCount 1
-```
+- 17 fast CPU tests: tokenizer, model, packed data, retrieval/KB, synthetic integrity, generation parity.
+- CI (`.github/workflows/ci.yml`) runs ruff + pytest on CPU PyTorch.
+- `slides/build_deck.py` rebuilds `slides/SAP_Basis_Mini_GPT_PoC.pptx` from `reports/` and `reports/figures/`.
 
 ## Artifact index
 
 | Path | Committed? | Contents |
 |---|---|---|
-| `data/raw/` | No | raw parquet (only the header/content shard) |
-| `data/processed/` | No | cleaned train/val/test JSONL |
-| `checkpoints/` | No | BPE tokenizer + best/latest model checkpoints |
-| `runs/` | No | step-level training metrics |
-| `reports/*.json` | Yes | data, tokenizer, training, evaluation and summary metrics |
-| `reports/figures/*.png` | Yes | charts and demo screenshots |
-| `slides/*.pptx` | Yes | final process deck |
+| `knowledge/basis_kb.yaml`, `retrieval_eval.yaml` | Yes | curated cards + retrieval eval set |
+| `knowledge/synthetic/` | Yes | 2,000 synthetic Q&A + manifest |
+| `data/` | No | raw parquet, processed, training, synthetic eval, caches |
+| `checkpoints/` | No | tokenizer v2, mini/base v2, v1 backups |
+| `reports/` | Yes | metrics, charts, screenshots, v1 archive |
+| `slides/SAP_Basis_Mini_GPT_PoC.pptx` | Yes | final process deck |
 
-## Cleanup / reset
-
-To delete all local data and checkpoints (destructive; only if you intend to rebuild):
+## Reset (destructive)
 
 ```powershell
 Remove-Item -Recurse -Force data, checkpoints, runs
 ```
 
-Then rerun steps 2–6.
+Then rerun steps 2–8.

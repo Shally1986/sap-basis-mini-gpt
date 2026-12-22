@@ -1,141 +1,184 @@
-# BasisMini — Building a Small LLM From Scratch on a Single GPU
+# BasisMini — Retrieval-Grounded SAP Basis Helper + From-Scratch Tiny LLM PoC
 
 [![CI](https://github.com/Shally1986/sap-basis-mini-gpt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Shally1986/sap-basis-mini-gpt/actions/workflows/ci.yml)
 
-> A proof of concept showing that a language model can be built **from first principles, locally**, on a mid-range gaming machine: byte-level BPE tokenizer, decoder-only Transformer, training loop, evaluation and a local chat demo — no pre-trained weights, no `transformers`, no external LLM APIs.
-
-**SAP Basis troubleshooting theme · 8 GB NVIDIA GPU · PyTorch 2.16 + CUDA 13.2 · 5.3M & 7.9M parameter models**
-
 **Repository:** https://github.com/Shally1986/sap-basis-mini-gpt
 
-> ⚠️ **Proof of concept only.** This model is a small research artifact trained on a limited, mixed dataset. Generated answers can be incomplete, repetitive or wrong (including incorrect SAP Note numbers and mixed SAP product guidance). Verify everything against official SAP documentation and your change-control process. Not affiliated with or endorsed by SAP SE.
+> A local proof of concept combining **cited, retrieval-grounded SAP Basis troubleshooting answers** with a **from-scratch tiny GPT** built entirely on a local GPU (byte-level BPE tokenizer, decoder-only Transformer, training loop, sampler and local Gradio demo — no pre-trained LLM weights, no `transformers`, no paid APIs).
 
-![BasisMini local demo](reports/figures/demo_screenshot.png)
+**SAP Basis theme · 8 GB NVIDIA GPU · PyTorch 2.16 + CUDA 13.2 · 5.34M & 7.87M parameter tiny LLMs**
+
+> ⚠️ **Proof of concept only.** The primary answer is composed deterministically from original curated Basis cards and/or local dataset excerpts, with citations. It is generic guidance, not a substitute for official SAP documentation, SAP Notes or your change-control process. The separate tiny-LLM box is unverified and never contributes to the grounded answer. Not affiliated with or endorsed by SAP SE.
+
+![BasisMini retrieval-grounded demo](reports/figures/demo_screenshot.png)
+
+## What changed in v2 (and why)
+
+- **v1** trained the tiny GPT on 3,456 cleaned dataset sections (length cap 12k chars, tokenizer on 4M chars). Its free-form replies were often wrong, mixed SAP topics, or repeated phrases.
+- **v2 — combined approach (current):**
+  1. **Retrieval-grounded helper (primary answer path):** BM25 retrieval over **26 original curated SAP Basis troubleshooting cards** plus **3,577 cleaned local dataset sections**, a deterministic answer composer with citations, and a strict **“No reliable match”** fallback. No LLM-generated facts.
+  2. **Full-data + synthetic retrain of the tiny LLM (experimental panel):** removed the 12k cap (all kept sections), tokenizer trained on **100% of training text** (10.6M chars, no cap), added **2,000 synthetic Q&A pairs** derived only from the curated cards (1,012 procedural + 988 from three zero-cost OpenCode Go models), and retrained both `mini` and `base`.
+  3. **Demo layout A:** grounded, cited answer + sources first; the from-scratch tiny-LLM note lives in a separate, clearly labelled experimental accordion and is never mixed into the main answer.
 
 ## Results at a glance
 
-| Model | Layers / width / heads | Params | Best step | Val loss | Val ppl | Test loss | Test ppl | Train time | Peak VRAM |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| `mini` | 6 / 256 / 4 | 5.34M | 1,160 | 3.0326 | 20.75 | 2.9215 | 18.57 | 156.2 s | 1,916.6 MB |
-| `base` | 4 / 384 / 6 | 7.87M | 1,020 | **3.0155** | **20.40** | **2.9005** | **18.18** | **124.5 s** | 1,491.1 MB |
+### 1. Retrieval-grounded helper (primary)
 
-- Context length 1,024 tokens; byte-level BPE vocabulary 2,048; trained with bf16 autocast on 8 GB NVIDIA GPU.
-- Loss on assistant tokens fell from **7.67–7.71 at step 0** (ppl > 2,100) to **~3.0** (ppl ≈ 20) on held-out section groups.
-- `base` generalises slightly better; `mini` is the default in the local demo because it is faster and produced slightly more coherent outputs on the hand-picked HANA example prompts. Both are selectable in the app.
-- Full curves: `reports/figures/training_curves.png` · comparison: `reports/figures/model_comparison.png` · metrics: `reports/summary.json`.
+Evaluated on 58 expert-style questions: 52 curated-card cases (two phrasings per card) + 6 out-of-scope questions.
 
-![Training curves](reports/figures/training_curves.png)
+| Metric | Result |
+|---|---:|
+| Curated Top-1 accuracy | **100%** (52/52) |
+| Curated Top-3 accuracy | **100%** (52/52) |
+| Curated MRR | **1.000** |
+| Grounded answer accuracy (primary citation correct) | **100%** (52/52) |
+| Out-of-scope “no reliable match” rate | **100%** (6/6) |
+| Knowledge base indexed | 26 curated cards + 3,577 local dataset sections |
+| Index build / mean answer time | ~2.3 s / ~15 ms |
 
-## What was built from scratch
+The evaluation is in-house and tuning used realistic phrasing examples; it is a regression suite for this proof of concept, not an external benchmark. Full results: `reports/retrieval_eval.json`.
 
-| Component | Implementation |
-|---|---|
-| **Data pipeline** | Download only the dataset parquet, PII scan/drop, dedupe, length filtering, prompt generation, group-aware splits (`src/basisllm/data_prep.py`) |
-| **Tokenizer** | Byte-level BPE trained from scratch (pair counts + inverted index + heap), special chat tokens, encode/decode (`src/basisllm/tokenizer.py`) |
-| **Model** | Decoder-only GPT: RoPE, RMSNorm, SwiGLU, causal multi-head self-attention via `F.scaled_dot_product_attention`, tied embeddings, optional KV cache (`src/basisllm/model.py`) |
-| **Training loop** | Packed 1,024-token blocks, assistant-token loss mask, AdamW, warmup + cosine schedule, grad clipping, bf16 autocast, early stopping, checkpointing (`src/basisllm/train.py`) |
-| **Sampling / evaluation** | Temperature, top-k, top-p, repetition penalty, seeded KV-cache generation, held-out loss/perplexity and sample generation (`src/basisllm/generate.py`, `evaluate.py`) |
-| **Demo** | Local Gradio 6 app with model selector, decoding controls, example prompts and honest disclaimer (`app.py`) |
-| **Reporting** | matplotlib charts and a reproducible PowerPoint deck (`src/basisllm/reporting.py`, `slides/build_deck.py`) |
+### 2. From-scratch tiny LLM (experimental, v2)
 
-**Not used:** Hugging Face `transformers`, `tokenizers`, `accelerate`, `peft`, nanoGPT/nanochat code, pre-trained weights, external model APIs. PyTorch supplies tensors, autograd, basic layers, AdamW and SDPA.
+Training data v2: **4,554 train examples** = 2,861 real dataset sections + 1,693 synthetic Q&A; 3.16M tokens/epoch equivalent, 3,088 packed blocks.
 
-## Data used (and what to know about it)
+| Model | Params | Best step | Val loss / ppl (real v2 val) | Test loss / ppl (real v2 test) | Synthetic Q&A unseen-card ppl | Train time | Peak VRAM |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `mini` | 5.34M | 1,380 | **3.1096 / 22.41** | **3.0047 / 20.18** | 44.00 | 192.5 s | 1,919.6 MB |
+| `base` | 7.87M | 1,300 | 3.1243 / 22.74 | 3.0211 / 20.51 | **40.72** | **157.0 s** | 1,494.2 MB |
 
-- **Dataset:** [`orkungedik/SAP-basis-dataset`](https://huggingface.co/datasets/orkungedik/SAP-basis-dataset), revision `e296c1d8…`. Only `data/train-00000-of-00001.parquet` is downloaded (3,931 rows, `header` + `content`, 4.1 MB).
-- **Excluded:** the repository's `trans.csv` (~12,500 lines of transaction-code listings with real personal contact details) is **never downloaded**.
-- **Cleaning funnel:** 3,931 → **3,456** kept rows; dropped 181 short rows, 121 giant reference-table rows (>12,000 chars), 108 PII/contact rows (91 email, 79 phone matches) and 65 duplicates.
-- **Splits:** 2,765 train / 346 validation / 345 test (80% / 10% / 10%) by **whole section groups** (first three numbering levels), so whole sections are held out.
-- **Reality check:** the parquet is a **mixed collection of SAP materials** — HANA troubleshooting guide sections alongside SAP BTP/Cloud, S/4HANA security and other guides. It is not a curated SAP Basis troubleshooting corpus; this is the main reason outputs blend topics.
+- v1 comparison (not apples-to-apples): `mini` val/test ppl 20.75/18.57, `base` 20.40/18.18 on the smaller capped split; v2 validation/test include the giant reference-table sections and use new splits, so perplexity is higher. v1 reports are preserved in `reports/v1/`.
+- The tiny LLM still struggles on Q&A for the 4 cards it never saw synthetically (~41–44 ppl; sample answers often pick the wrong card topic). That is exactly why the grounded retrieval path is the primary answer.
+- Combined chart: `reports/figures/results_overview.png` · training curves: `reports/figures/training_curves.png` · real-section comparison: `reports/figures/model_comparison.png`.
 
-Raw data, processed data, tokenizer files and checkpoints are **kept local and gitignored**. See [`docs/data_card.md`](docs/data_card.md) for the full audit and provenance caveats.
+![Combined results overview](reports/figures/results_overview.png)
+
+## How the grounded answer works
+
+1. **Retrieve:** BM25 over two separate indexes (26 curated cards + cleaned local dataset sections). Curated cards are weighted on title, keywords, tcodes and question examples.
+2. **Compose (deterministic):**
+   - If a curated card passes the calibrated confidence threshold, render its summary, likely causes, checks, next steps, cautions, escalation criteria, tcodes and citations (`[KB-13]`). Related curated cards and strongly matching local-dataset excerpts (`[DS:row_00047]`, dataset excerpts only, clearly attributed) can be appended.
+   - If no curated card passes, a strongly matching local dataset section may be shown as a labelled **extractive excerpt** (never generated text).
+   - Otherwise return **“No reliable match in the local knowledge base”** and list closest low-confidence topics — no guessing.
+3. **Sources:** every grounded answer lists the retrieved sources with scores, coverage and excerpts.
+4. **Tiny LLM (optional):** the experimental panel generates its own unverified note from the same question; it is not retrieved, not fact-checked and never part of the grounded answer.
+
+Example: *“My background job was cancelled in SM37. What should I check first?”* → `[KB-13] Background job cancelled in SM37` with SM37 job log/spool, ST22/SM21, variant/user/file/RFC/DB checks, cautions (don’t rerun blindly, don’t grant SAP_ALL), escalation and tcodes.
+
+## Data
+
+### Real dataset (local only)
+
+- Source: [`orkungedik/SAP-basis-dataset`](https://huggingface.co/datasets/orkungedik/SAP-basis-dataset), revision `e296c1d8…`. Only `data/train-00000-of-00001.parquet` is downloaded (3,931 rows, `header` + `content`, 4.1 MB).
+- **Excluded:** `trans.csv` (~12,500 lines with unrelated transaction-code listings and real personal contact details) is never downloaded.
+- **Cleaning funnel v2:** 3,931 → **3,577** kept; dropped 181 short (<80 chars), 108 PII/contact rows (91 email, 79 phone matches), 65 duplicates. **No length cap** — 121 rows are >12k chars, 32 >24k chars, max 264,923 chars (11.62M response chars total).
+- **Splits v2:** 2,861 train / 358 validation / 358 test (80/10/10 by whole section groups).
+- **Reality check:** the parquet is a mixed SAP corpus (HANA troubleshooting, SAP BTP/Cloud, S/4HANA security, other guides). That is why curated cards drive the grounded answers and dataset sections are a supplementary source.
+- Raw and processed data, tokenizer artifacts and checkpoints are **local and gitignored**; see [`docs/data_card.md`](docs/data_card.md).
+
+### Synthetic Q&A (committed, public-safe)
+
+- **2,000 pairs** derived only from the 26 original MIT-licensed curated cards:
+  - **1,012 procedural** (templates + deterministic answer renderings);
+  - **988 external** from three zero-cost OpenCode Go models: `subq-savant-1.4-free` (336), `beam-contributor` (329), `iceman-contributor-free` (323).
+- **1,693 train pairs** (22 cards) and **307 test pairs** from **4 held-out cards** (`spool-printing-failure`, `transport-import-failure`, `hana-system-replication`, `authorization-failures`) — no holdout card leaks into synthetic training.
+- All 2,000 questions unique; **0 SAP Note mentions**; external pairs validated for allowed tcodes only, no SAP Note numbers, no meta refusals, length and card-content overlap. Only 15 external candidates were rejected (off-topic/meta/duplicate).
+- Files: `knowledge/synthetic/{train.jsonl,test_unseen_cards.jsonl,manifest.json}`, generator `scripts/generate_synthetic.py`, KB `knowledge/basis_kb.yaml`.
+
+## Curated knowledge base
+
+26 original cards across: system availability & startup; database connectivity; performance/workload; diagnostics & logs; background jobs; output & spool; transports; interfaces & RFC; users & security; SAP HANA; support evidence. Each card has summary, likely causes, checks, next steps, cautions, escalation criteria, tcodes and question examples. No SAP documentation text is copied and no SAP Note numbers are used. The retrieval evaluation set (52 curated + 6 out-of-scope questions) is in `knowledge/retrieval_eval.yaml`.
 
 ## Quickstart
 
-Everything lives under this workspace (`the repository folder`). Project Python and packages are inside `.venv/`.
+Everything lives under `the repository folder`; project Python/packages are in `.venv/`.
 
 ```powershell
 cd sap-basis-mini-gpt
 
-# 0. (Already set up here) environment verification
+# 0. Environment check
 .venv\Scripts\python.exe scripts\check_env.py
 
-# 1. Download + clean data into gitignored data/ (re-creates reports/data_stats.json)
+# 1. Download + clean full dataset (no length cap) -> data/processed
 .venv\Scripts\python.exe scripts\prepare_data.py
 
-# 2. Train the byte-level BPE tokenizer from scratch
-.venv\Scripts\python.exe scripts\build_tokenizer.py --vocab-size 2048 --max-chars 4000000
+# 2. Build v2 training files: real train + synthetic train -> data/training
+.venv\Scripts\python.exe scripts\prepare_training_v2.py
 
-# 3. Train both models (~2-3 minutes each on 8 GB NVIDIA GPU)
-.venv\Scripts\python.exe -m basisllm.train --config configs/mini.yaml
-.venv\Scripts\python.exe -m basisllm.train --config configs/base.yaml
+# 3. Tokenizer on 100% of v2 training text (no cap)
+.venv\Scripts\python.exe scripts\build_tokenizer.py
 
-# 4. Evaluate on held-out sections
-.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints/mini/best.pt
-.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints/base/best.pt
+# 4. Train both tiny LLMs on the 8 GB NVIDIA GPU (v2 splits + synthetic Q&A)
+.venv\Scripts\python.exe -m basisllm.train --config configs\mini.yaml
+.venv\Scripts\python.exe -m basisllm.train --config configs\base.yaml
 
-# 5. Regenerate plots / summary
+# 5. Evaluate tiny LLMs: real held-out sections + synthetic unseen-card Q&A
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints\mini\best.pt --samples 2
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints\base\best.pt --samples 2
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints\mini\best.pt --data-dir data\training_synth_eval --splits test --samples 2 --out reports\eval_synth_mini.json
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint checkpoints\base\best.pt --data-dir data\training_synth_eval --splits test --samples 2 --out reports\eval_synth_base.json
+
+# 6. Regenerate synthetic Q&A (optional; uses zero-cost OpenCode Go models, ~19 min at 6 workers; outputs already committed)
+.venv\Scripts\python.exe scripts\generate_synthetic.py
+
+# 7. Retrieval evaluation + charts/report summary
+.venv\Scripts\python.exe scripts\evaluate_retrieval.py
 .venv\Scripts\python.exe scripts\make_report.py
 
-# 6. Run the local demo -> http://127.0.0.1:7860
+# 8. Local combined demo -> http://127.0.0.1:7860
 .venv\Scripts\python.exe app.py --port 7860
+
+# 9. CLI grounded query without the UI
+.venv\Scripts\python.exe -m basisllm.retrieval "Transport import in STMS fails with return code 8"
 ```
 
-Fresh-machine environment bootstrap (`uv`, PyTorch CUDA, GitHub CLI, repo-local identity) is documented in [`docs/setup.md`](docs/setup.md); a full command-by-command guide is in [`docs/runbook.md`](docs/runbook.md).
+Environment bootstrap is in [`docs/setup.md`](docs/setup.md); full reproduction notes are in [`docs/runbook.md`](docs/runbook.md).
 
-## Demo
+## Demo (Layout A)
 
 - URL: `http://127.0.0.1:7860` (local only).
-- Features: question box, example-prompt dropdown, model selector (`mini` / `base`), temperature, top-p, top-k, max new tokens, seed, checkpoint metadata, persistent PoC disclaimer.
-- The first request loads the checkpoint; later requests are fast on CUDA.
-- Decoding settings for the screenshot: `mini`, temperature 0.6, top-p 0.9, top-k 40, seed 42.
+- Top: question box + example dropdown → **Get grounded answer** → cited answer card, confidence/status line, and **Retrieved sources** panel.
+- Bottom accordion: **Experimental: from-scratch tiny LLM note (unverified — not used in the grounded answer)** with `mini v2` / `base v2` selector, sampling controls and separate output.
+- Full screenshots: `reports/figures/demo_screenshot.png` and `reports/figures/demo_sources.png`.
 
-The full-page capture is in `reports/figures/demo_full.png`. It shows a plausible-looking HANA System Replication procedure — which includes an **unverified/incorrect `SAP Note 21592` citation**. That is exactly why the demo is labelled a proof of concept.
+![Retrieved sources panel](reports/figures/demo_sources.png)
 
 ## Limitations (honest list)
 
-1. **Mixed, noisy corpus.** The dataset blends unrelated SAP guides and repeats section numbers, so prompts can pull in the wrong topic (e.g. BTP steps for a HANA question).
-2. **Small models and data.** 5–8M parameters trained on ~2.1M tokens for 128–170 steps/epoch; validation plateaus around loss 3.0 while training loss keeps falling → overfitting and limited fluency.
-3. **Not a reliable SAP advisor.** No retrieval, no SAP Note lookup, no fact verification. Numeric references and commands may be wrong.
-4. **Single-turn only.** The model has a 1,024-token context and was trained on single-turn prompt/response sections.
-5. **Perplexity ≠ expertise.** Test loss measures fit to held-out sections of the same mixed corpus, not correctness on real SAP Basis tasks.
-6. **Provenance unresolved.** The dataset is tagged Apache-2.0 by its uploader, but its text appears SAP-derived and included PII rows; do not redistribute raw data or local checkpoints without legal review.
+1. **Curated KB coverage is limited to 26 cards** — generic, original guidance; broader questions may hit “No reliable match” or a labelled local-dataset excerpt only. 52/52 retrieval accuracy is on an in-house suite, not an external benchmark.
+2. **Local dataset is mixed/noisy** — HANA troubleshooting alongside SAP BTP/Cloud, S/4HANA security and huge reference tables; provenance/licence remains unresolved (do not redistribute raw data or checkpoints).
+3. **Tiny LLM remains weak** — v2 validation/test ppl ~20–23 on real sections; unseen-card synthetic Q&A ppl ~41–44 with frequent wrong-card answers. It is an engineering PoC, not a knowledge source.
+4. **Synthetic data is derived only from 26 cards** — it teaches Q&A style, not new facts; generated questions may be repetitive or template-like.
+5. **External generation depends on free quotas** — OpenCode’s free endpoint hit its workspace limit; the final run used zero-cost OpenCode Go models (`beam-contributor` is region/time limited and verified $0/1M).
+6. **No SAP Note lookup, no live system access, no ticket context** — always verify against official documentation and change control.
 
 ## Repository layout
 
 ```text
 .
-├── app.py                          # local Gradio demo
-├── configs/{mini,base}.yaml        # model + training configs
-├── data/                           # local only (gitignored)
-├── checkpoints/                    # local only (gitignored)
-├── runs/                           # local only (gitignored)
+├── app.py                              # combined demo (Layout A)
+├── configs/{mini,base}.yaml            # v2 training configs (data/training)
+├── knowledge/
+│   ├── basis_kb.yaml                   # 26 original curated Basis cards (MIT)
+│   ├── retrieval_eval.yaml             # 52 curated + 6 out-of-scope eval questions
+│   └── synthetic/                      # 2,000 synthetic Q&A + manifest
+├── data/                               # local only: raw, processed, training, eval caches
+├── checkpoints/                        # local only: tokenizer, v2 mini/base, v1/
+├── runs/                               # local only step logs + demo logs
 ├── reports/
-│   ├── summary.json                # consolidated results
-│   ├── data_stats.json             # audit & cleaning stats
-│   ├── tokenizer_stats.json        # token lengths / compression
-│   ├── training_{mini,base}.json   # full run summaries & curves data
-│   ├── eval_{mini,base}.json       # metrics + generated samples
-│   └── figures/                    # charts + demo screenshots
-├── docs/
-│   ├── architecture.md             # model & pipeline details
-│   ├── data_card.md                # dataset audit, PII, provenance
-│   ├── model_card.md               # intended use & limitations
-│   ├── evaluation.md               # metrics, samples, failure cases
-│   ├── setup.md                    # environment & GitHub setup
-│   ├── runbook.md                  # reproduce everything
-│   └── process_log.md              # chronological build log
-├── slides/
-│   ├── outline.md                  # slide-by-slide outline
-│   ├── build_deck.py               # python-pptx deck generator
-│   └── SAP_Basis_Mini_GPT_PoC.pptx # final presentation
-├── scripts/                        # check_env, prepare_data, build_tokenizer, make_report
-├── src/basisllm/                   # package source
-├── tests/                          # 11 fast CPU tests
-├── .github/workflows/ci.yml        # ruff + pytest on CPU PyTorch
-├── pyproject.toml
-├── LICENSE                         # MIT (code and original docs only)
-└── README.md
+│   ├── summary.json                    # consolidated v2 + v1 + retrieval metrics
+│   ├── data_stats.json · tokenizer_stats.json · training_data_v2.json
+│   ├── training_{mini,base}.json · eval_{mini,base}.json · eval_synth_{mini,base}.json
+│   ├── retrieval_eval.json
+│   ├── figures/                        # charts + v2 demo screenshots
+│   └── v1/                             # preserved v1 reports/charts/screenshots
+├── docs/                               # architecture, data/model cards, evaluation, setup, runbook, process log
+├── slides/                             # outline, build_deck.py, final PPTX
+├── scripts/                            # check_env, prepare_data, prepare_training_v2, build_tokenizer,
+│                                       # generate_synthetic, evaluate_retrieval, make_report
+├── src/basisllm/                       # tokenizer, retrieval, model, data, train, generate, evaluate, reporting
+├── tests/                              # tokenizer, model, data, retrieval, synthetic, prompts
+└── .github/workflows/ci.yml            # ruff + pytest on CPU PyTorch
 ```
 
 ## Tests and CI
@@ -145,21 +188,20 @@ The full-page capture is in `reports/figures/demo_full.png`. It shows a plausibl
 .venv\Scripts\ruff.exe check src tests app.py scripts slides
 ```
 
-11 tests cover BPE training/round-trip/specials, model shapes/causality/KV-cache equivalence, packed dataset masks and split logic, prompt formatting and demo generation parity. CI runs the same checks on CPU PyTorch (no dataset or GPU needed).
+17 tests cover BPE training/round-trip/specials, model shapes/causality/KV-cache parity, packed dataset masks/splits, curated KB schema safety, retrieval ranking/fallback/extractive dataset answers, synthetic dataset integrity/holdout isolation, and generation parity. CI runs ruff + pytest on CPU PyTorch without data or GPU.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) — pipeline, tokenizer, model, objective, sampling.
-- [Data card](docs/data_card.md) — source, audit, PII handling, splits, provenance caveats.
-- [Model card](docs/model_card.md) — training config, metrics, intended use, limitations.
-- [Evaluation](docs/evaluation.md) — held-out results, sample outputs, failure analysis.
-- [Setup](docs/setup.md) and [Runbook](docs/runbook.md) — environment and reproduction.
-- [Process log](docs/process_log.md) — chronological engineering record.
-- [Presentation](slides/SAP_Basis_Mini_GPT_PoC.pptx) — full process deck (15 slides, speaker notes included).
+- [Architecture](docs/architecture.md) — combined design, tokenizer, model, retrieval, grounded composer, synthetic pipeline.
+- [Data card](docs/data_card.md) — real dataset audit v2 (no cap), PII handling, synthetic data provenance & validation.
+- [Model card](docs/model_card.md) — tiny LLM v2 training, metrics, intended use, limitations; role in combined demo.
+- [Evaluation](docs/evaluation.md) — retrieval evaluation, tiny LLM v2 metrics (v1 vs v2, unseen-card synthetic), samples and failure analysis.
+- [Setup](docs/setup.md) · [Runbook](docs/runbook.md) · [Process log](docs/process_log.md)
+- [Presentation](slides/SAP_Basis_Mini_GPT_PoC.pptx) — full process deck with speaker notes.
 
 ## Licence and disclaimers
 
-- **Code and original documentation:** MIT (see `LICENSE`).
-- **Dataset, local checkpoints and generated outputs:** not covered by the MIT licence and not redistributed here. The source dataset's metadata says Apache-2.0, but the underlying text appears to include SAP documentation and contact data; provenance is unresolved. This project is a local proof of concept, not legal advice.
+- **Code, curated cards and synthetic Q&A:** MIT (see `LICENSE`). Synthetic Q&A is derived only from the MIT-licensed curated cards.
+- **Dataset, local checkpoints and generated outputs derived from the dataset:** not covered by MIT and not redistributed. The dataset metadata says Apache-2.0, but the underlying text appears SAP-derived with contact data; provenance is unresolved. This is a local proof of concept, not legal advice.
 - **Trademarks:** SAP, SAP Basis, SAP HANA and other SAP product names are trademarks or registered trademarks of SAP SE. This project is not affiliated with, sponsored by or endorsed by SAP SE.
-- **No warranty:** outputs may be incorrect; do not use for production SAP administration.
+- **No warranty:** outputs may be incomplete or incorrect; do not use for production SAP administration.

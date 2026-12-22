@@ -81,4 +81,43 @@ Date: 2026-12-22 · Hardware: single 8 GB NVIDIA GPU
   4. `31956d1` docs: add reports, charts, demo screenshots, and project documentation
   5. `2c5f7cd` docs: add process deck generator and final presentation
 - GitHub Actions CI run `51028736083` passed in ~50 s: checkout, CPU PyTorch install, project install, `ruff check`, and 11 pytest tests. (Only annotation: Node.js 20 deprecation warning for the pinned action versions.)
-- Follow-up docs commit records the published URL, CI badge and these details.
+- Follow-up docs commit records the published URL, CI badge and these details (commit `23d3cb1`; second CI run also passed).
+
+## 10. v2 pivot — user feedback and combined approach
+
+- User (a Basis expert) tested both tiny models and reported that replies were not correct. Root causes acknowledged: mixed/noisy dataset, tiny models trained mostly on document chunks, no retrieval, heading-derived prompts rather than real Q&A.
+- Options discussed: (1) retrieval-grounded local assistant with curated KB + tiny LLM as separate experimental panel; (2) later, a pretrained open model + RAG. User chose **option 1 now**, **layout A** (grounded answer first, separate tiny-LLM box), **2,000 synthetic pairs**, **agent-generated + OpenCode free models**, and left extra topic constraints open.
+- User also confirmed removing the 12k cap (all rows) and training the tokenizer on 100% of text; this was folded into the v2 LLM retrain.
+
+## 11. v2 retrieval-grounded helper
+
+- Wrote `knowledge/basis_kb.yaml`: 26 original Basis troubleshooting cards (availability/startup, DB connectivity, performance, diagnostics, jobs, spool, transports, RFC/IDoc, users/security, HANA, support evidence). No SAP Note numbers; tests enforce schema/no-note rule.
+- Implemented `src/basisllm/retrieval.py`: pure-Python BM25 with separate curated and dataset indexes, field weighting (title/keywords/tcodes/question examples), calibrated confidence thresholds, deterministic composer, cited sources renderer, low-confidence fallback, extractive dataset-only answers with partial-coverage warning, CLI.
+- Supporting dataset excerpts tightened after review: a first version appended Cloud Foundry “background job” rows to an SM37 answer. Added title-overlap/coverage rule (coverage ≥0.75 or ≥0.6 with ≥2 title terms) so irrelevant rows are excluded; dataset-only answers require coverage ≥0.67 and ≥2 matched terms (rejects “capital of France” false positive).
+- Added `knowledge/retrieval_eval.yaml`: 52 curated questions (2/card) + 6 out-of-scope questions. Initial run: top-1 90.4%, grounded-answer acc 90.4%, OOS 83.3%. Fixed five genuine ranking failures by adding realistic phrasing examples/keywords to affected cards, removing generic filler words from retrieval tokens, and requiring ≥2 matched terms/coverage 0.67 for dataset-only answers. Final: **top-1 100%, top-3 100%, MRR 1.000, grounded-answer accuracy 100%, OOS no-match 100%** (58 cases; in-house regression suite).
+- Tests added: `tests/test_retrieval.py` (KB schema/no SAP Notes, expected card hits, off-topic fallback, dataset-only extractive answer with citations, snippet extraction).
+
+## 12. v2 synthetic Q&A (2,000 pairs)
+
+- Implemented `scripts/generate_synthetic.py`: procedural generator (question templates/prefixed examples/cause/tcode/category variants + four deterministic answer styles) and external generator using local `opencode-cli.exe run --model ... --format json --archived` with strict card-only prompts and validation.
+- Validation: no SAP Notes, allowed tcodes only, no meta/refusal text, length bounds, question/card overlap, answer/card token overlap ≥0.22, unique questions. 4 holdout cards (`spool-printing-failure`, `transport-import-failure`, `hana-system-replication`, `authorization-failures`) excluded from synthetic training and used only for unseen-card LLM eval.
+- Free-model incident: an early full run with `opencode/*-free` models (deepseek/muse/hy4) hit the workspace free usage limit after ~1 minute of 8-worker calls (HTTP 429, retryAfter ~70 min); only 224 external pairs succeeded and the run topped up procedurally (not used). Switched to zero-cost **OpenCode Go** models: `opencode-go/subq-savant-1.4-free`, `opencode-go/iceman-contributor-free`, `opencode-go/beam-contributor`. Verified all three at $0/1M input/output/cache via `tools.opencode.models` and OpenCode docs; user explicitly asked to confirm Beam Contributor is free (confirmed: $0/1M, limited time/region).
+- Final generation with fresh cache: 130 calls (5/card × 12 pairs requested), 6 workers, ~19 min; **2,000 total = 1,012 procedural + 988 external** (336 subq-savant, 329 beam-contributor, 323 iceman). 15 external candidates rejected (10 off-topic, 2 meta, 3 duplicate); quotas met for every card. 1,693 train / 307 unseen-card test pairs; 2,000 unique normalized questions; 0 SAP Note mentions.
+- Committed: `knowledge/synthetic/{train.jsonl,test_unseen_cards.jsonl,manifest.json}` + `tests/test_synthetic.py`; raw cache kept local/gitignored.
+
+## 13. v2 full-data retrain + combined demo + reports
+
+- Preserved v1: copied reports/charts/screenshots to `reports/v1/`; moved v1 tokenizer and checkpoints to `checkpoints/v1/`.
+- Data v2: removed 12k cap → 3,577 kept rows (181 short, 108 PII, 65 dup dropped); splits 2,861/358/358; chars 11.62M (121 rows >12k, 32 >24k, max 264,923). Wrote `scripts/prepare_training_v2.py`: 4,554 train examples (2,861 real + 1,693 synthetic), 358 val/test real, 307 synthetic unseen-card eval.
+- Tokenizer v2: trained from scratch on **100% of 10,601,005 characters** (no cap), 10.0 s, vocab 2,048, 1,787 merges.
+- Tiny LLM v2 training:
+  - `mini`: 1,930 planned steps; best step 1,380 (epoch 8), val loss 3.1096 / ppl 22.41; early stop at step 1,620; 192.5 s; 26.54M tokens seen; 137,858 tok/s; peak VRAM 1,919.6 MB.
+  - `base`: 2,580 planned; best step 1,300 (epoch 6), val loss 3.1243 / ppl 22.74; early stop at step 1,500; 157.0 s; 18.43M tokens; 117,374 tok/s; peak 1,494.2 MB.
+- Evaluations v2:
+  - real test: mini loss 3.0047 / ppl 20.18; base 3.0211 / ppl 20.51.
+  - synthetic unseen-card Q&A: mini loss 3.7842 / ppl 44.00; base 3.7066 / ppl 40.72; samples show wrong-card/topic answers on unseen cards (why retrieval remains primary).
+  - v1 reference: mini val/test 3.0326/2.9215 (ppl 20.75/18.57); base 3.0155/2.9005 (ppl 20.40/18.18) on smaller capped split — not directly comparable.
+- Reporting: rewrote `src/basisllm/reporting.py` for v2 + v1 archive + synthetic eval + retrieval metrics → `reports/summary.json`, `training_curves.png`, `model_comparison.png`, `data_overview.png`, `results_overview.png`.
+- Demo (`app.py`) rewritten as layout A: primary retrieval-grounded answer + status + sources; example dropdown; separate accordion for tiny-LLM v2 note marked unverified; verified in browser (SM37 question → KB-13 answer with SM37/ST22/SM21 checks + sources; tiny panel generated separately). Screenshots saved to `reports/figures/demo_screenshot.png` and `demo_sources.png`; v1 screenshots archived in `reports/v1/`.
+- Tests: 17 passing (`test_retrieval.py`, `test_synthetic.py` added); ruff clean.
+- Docs and deck updated for v2 (README, data/model cards, architecture, evaluation, setup, runbook, this log, slides). v2 commits pushed; CI verified (see final section).

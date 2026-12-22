@@ -1,83 +1,93 @@
-# Model Card — BasisMini (from-scratch local LLM PoC)
+# Model Card — BasisMini v2 tiny LLMs (experimental panel) + retrieval helper
+
+> **Important:** in the current combined demo, the **retrieval-grounded helper is the primary answer path**. The models described here are the from-scratch **experimental tiny-LLM panel**. Their output is explicitly marked unverified and never contributes facts to the grounded answer.
 
 ## Overview
 
-BasisMini is a small decoder-only language model built **from scratch** in PyTorch primitives for a local proof of concept. It was trained on a local GPU (8 GB NVIDIA GPU) on a cleaned slice of the public Hugging Face dataset `orkungedik/SAP-basis-dataset`.
-
-Two variants were trained and compared:
+BasisMini contains two decoder-only models built from scratch in PyTorch primitives and trained locally on the 8 GB NVIDIA GPU. Both were **retrained for v2** on the full cleaned dataset (no length cap), a tokenizer trained on 100% of the training text, and 1,693 synthetic Q&A pairs derived from 22 curated cards.
 
 | Name | Layers | d_model | Heads | MLP hidden | Vocab | Context | Parameters |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `mini` | 6 | 256 | 4 | 704 | 2,048 | 1,024 | 5,344,512 (5.34M) |
 | `base` | 4 | 384 | 6 | 1,024 | 2,048 | 1,024 | 7,867,776 (7.87M) |
 
-The tokenizer, architecture, training loop and sampler are original code. PyTorch supplies tensors, autograd, `nn.Linear`/`nn.Embedding`, AdamW and `F.scaled_dot_product_attention`. No pre-trained weights, Hugging Face `transformers`, `tokenizers`, `accelerate` or external LLM APIs were used.
+No pre-trained weights, `transformers`, `tokenizers`, `accelerate` or external LLM APIs were used in model training. (Zero-cost OpenCode Go models were used only to generate synthetic training text from the curated cards.)
 
 ## Intended use
 
-- Demonstrate an end-to-end local LLM engineering workflow: data audit and cleaning, BPE tokenizer training, Transformer implementation, GPU training, evaluation, KV-cache sampling and a local Gradio demo.
-- Serve as a learning/portfolio artifact and a starting point for a better-scoped dataset and model.
+- Demonstrate the complete local LLM engineering workflow (BPE tokenizer, Transformer, training loop, KV cache, evaluation, demo) on a single GPU.
+- Serve as a separate **experimental** panel to compare the tiny model's raw output with the cited, retrieval-grounded answer.
+- Research/portfolio artifact and a base for future work (cleaner corpus, larger models, guarded LLM rephrasing).
 
 ## Out-of-scope use
 
-- Production SAP Basis support, change execution, or any decision affecting a live SAP system.
-- Reliable factual answers about SAP HANA, SAP Basis, SAP Notes or SAP BTP.
-- Multi-turn chat, tool use, retrieval, code execution or citation verification.
-- Public deployment of weights trained on this corpus without resolving data provenance and PII concerns.
+- Production SAP Basis support or any decision affecting a live SAP system.
+- Reliable factual SAP answers, SAP Note citations, or SAP BTP/S/4HANA guidance.
+- Multi-turn chat, retrieval-grounded generation, tool use or citation verification.
+- Public hosting of weights trained on the local dataset without resolving provenance/PII.
 
-## Training data
+## Training data v2
 
-- Source: `orkungedik/SAP-basis-dataset` parquet shard (`header`/`content`), revision `e296c1d8...`.
-- Cleaned local slice: 3,456 section examples — 2,765 train / 346 validation / 345 test by whole section groups.
-- Raw data, `trans.csv` and checkpoints are gitignored and **not published** in the repository.
-- See [`data_card.md`](data_card.md) for full details. Key caveat: the parquet is a mixed collection of SAP-related guides, not a curated SAP Basis troubleshooting corpus.
+- **Real dataset sections (local only):** 3,577 kept sections, no character cap, split 2,861 train / 358 val / 358 test by whole section groups. Train includes 121 sections >12k chars (max 264,923 chars).
+- **Synthetic Q&A:** 1,693 train pairs derived from 22 curated cards; 1,012 procedural + 988 from zero-cost OpenCode Go models (`subq-savant-1.4-free`, `beam-contributor`, `iceman-contributor-free`).
+- **LLM training file:** 4,554 examples, 3,161,616 raw tokens, 3,088 packed blocks, 2,685,298 scored assistant tokens (84.9%).
+- **Synthetic holdout:** 307 pairs from 4 unseen cards (`spool-printing-failure`, `transport-import-failure`, `hana-system-replication`, `authorization-failures`) — excluded from synthetic training and used only for an unseen-card LLM evaluation.
+- See `docs/data_card.md` for full details and validation rules.
 
-## Training procedure
+## Training procedure (v2)
 
 | Setting | `mini` | `base` |
 |---|---|---|
-| Objective | Next-token cross-entropy on assistant tokens + `<|end|>` only (prompt/user/system tokens masked) | same |
+| Objective | Next-token cross-entropy on assistant tokens + `<|end|>` only | same |
 | Optimiser | AdamW, betas (0.9, 0.95), eps 1e-8 | same |
-| Learning rate | peak 8e-4, linear warmup 40 steps, cosine decay to 10% | peak 6e-4, same schedule |
-| Weight decay | 0.1 on matrices, 0.0 on norms | same |
-| Batch size | 16 blocks of 1,024 tokens | 12 blocks of 1,024 tokens |
-| Precision | bf16 autocast on CUDA | same |
+| Weight decay | 0.1 matrices / 0.0 norms | same |
+| LR schedule | peak 8e-4, 40 warmup steps, cosine to 10% | peak 6e-4, same |
+| Batch size | 16 × 1,024-token blocks | 12 × 1,024-token blocks |
 | Dropout | 0.1 | 0.1 |
-| Gradient clipping | 1.0 | 1.0 |
-| Epochs planned / completed | 10 / 10 (1,280 steps) | 10 / 7 partial (1,110 steps, early stop) |
-| Best checkpoint | step 1,160 | step 1,020 |
+| Grad clip | 1.0 | 1.0 |
+| Precision | bf16 autocast (CUDA) | same |
+| Evaluation interval / patience | every 60 steps / 4 evals | every 50 steps / 4 evals |
+| Planned / completed steps | 1,930 / 1,620 (early stop) | 2,580 / 1,500 (early stop) |
+| Best step / epoch | 1,380 / 8 | 1,300 / 6 |
+| Wall time | 192.5 s | 157.0 s |
+| Avg throughput | 137,858 tokens/s | 117,374 tokens/s |
+| Tokens seen | 26.54M | 18.43M |
+| Peak allocated VRAM | 1,919.6 MB | 1,494.2 MB |
 | Seed | 1337 | 1337 |
 | Hardware | 8 GB NVIDIA GPU | same |
-| Training time | 156.2 s | 124.5 s |
-| Throughput | 134,261 tokens/s avg | 109,531 tokens/s avg |
-| Tokens seen | 20,971,520 | 13,639,680 |
-| Peak allocated VRAM | 1,916.6 MB | 1,491.1 MB |
 
-## Evaluation results
+## Evaluation (v2)
 
-Assistant-token cross-entropy and perplexity on held-out section groups:
+Assistant-token loss/perplexity on **real held-out sections** (val/test now include large reference-table sections; not directly comparable to v1):
 
-| Model | Val loss | Val ppl | Test loss | Test ppl | Best step |
-|---|---:|---:|---:|---:|---:|
-| `mini` | 3.0326 | 20.75 | 2.9215 | 18.57 | 1,160 |
-| `base` | **3.0155** | **20.40** | **2.9005** | **18.18** | 1,020 |
+| Model | Best step | Val loss | Val ppl | Test loss | Test ppl | v1 test ppl (reference) |
+|---|---:|---:|---:|---:|---:|---:|
+| `mini` | 1,380 | **3.1096** | **22.41** | **3.0047** | **20.18** | 18.57 (smaller capped split) |
+| `base` | 1,300 | 3.1243 | 22.74 | 3.0211 | 20.51 | 18.18 (smaller capped split) |
 
-Test perplexity is lower than validation perplexity for both models because the held-out splits differ in topic composition. Both models start at a validation loss around 7.7 (ppl > 2,100) and learn a clear next-token distribution; however, they remain small and heavily limited by corpus quality.
+**Synthetic Q&A from 4 unseen cards** (307 pairs, 95,071 scored tokens; these cards were never in synthetic training):
+
+| Model | Loss | Perplexity |
+|---|---:|---:|
+| `mini` | 3.7842 | 44.00 |
+| `base` | 3.7066 | 40.72 |
+
+v1 metrics are preserved in `reports/v1/`.
 
 ## Qualitative behaviour and limitations
 
-- **What works:** the model learns the chat template, SAP-style headings/lists (`Prerequisites`, `Procedure`, `Related Information`), domain vocabulary and basic guide-like formatting. On some HANA-related prompts (for example, *"How do I handle HANA System Replication?"*) it produces a plausible procedure-shaped answer.
-- **What fails:** answers frequently blend SAP HANA troubleshooting with SAP BTP/Cloud content, repeat phrases, produce malformed tables or steps, and cite wrong or non-existent SAP Notes. In the demo screenshot the model emits `"SAP Note 21592"`, which should not be trusted. Generic or unseen questions get generic or irrelevant text.
-- **No factual guarantee:** this is a pure next-token model without retrieval or verification.
-- **Model-selection note:** `base` has slightly better held-out perplexity; `mini` is the default in the local demo because it is smaller, faster, and produced slightly more coherent outputs on the hand-picked example prompts. Both can be selected in the app.
+- **What improved:** v2 `mini` is slightly better than `base` on the real held-out sections; both saw more real text (all kept rows), a tokenizer fitted on the full training text, and 1,693 Q&A examples; the separate synthetic holdout confirms the models learn Q&A-style outputs for cards seen in synthetic training.
+- **What still fails:** on the 4 unseen cards, synthetic Q&A perplexity is ~41–44 and sample generations pick the wrong card topic. Real-section samples on mixed BTP/S/4 content remain incoherent. The tiny LLM is **not** a knowledge source.
+- **Demo role:** the experimental panel shows what the from-scratch model produces for the same question; it is clearly marked unverified and visually separated from the grounded answer.
+- **Why not use it as primary:** retrieval evaluation reaches 52/52 grounded answers with citations, whereas the tiny LLM cannot reliably answer arbitrary Basis questions.
 
 ## Ethical, legal and privacy considerations
 
-- The source dataset's licence metadata says Apache-2.0, but its actual text appears to include SAP-derived documentation and contact data. Provenance is unresolved; raw data and checkpoints are kept local only.
-- Raw and cleaned data must never be committed. Do not publish the local checkpoints or a public demo trained on this data without legal review and a clean corpus.
-- SAP and SAP Basis are trademarks of SAP SE. This project is not affiliated with or endorsed by SAP.
-- Generated text can be wrong and should never be used as operational SAP advice.
+- The Hugging Face dataset has unresolved provenance (tagged Apache-2.0, appears to contain SAP-derived text and contact data); raw data and dataset-derived checkpoints stay local only.
+- Curated cards and synthetic Q&A are original/MIT and public-safe; synthetic generation used zero-cost OpenCode Go models (no payments).
+- Generated text can be wrong; never use it as operational SAP advice.
+- SAP and SAP Basis are trademarks of SAP SE; not affiliated or endorsed.
 
 ## Licence
 
-Source code and original documentation: MIT. Dataset, checkpoints and generated outputs are not covered by that licence.
+Code, curated cards and synthetic Q&A: MIT. Third-party dataset, local checkpoints and dataset-derived outputs: not covered by MIT and not redistributed.

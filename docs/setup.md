@@ -31,11 +31,21 @@ LLM/
 ├── data/             downloaded raw + processed JSONL (gitignored)
 ├── checkpoints/      tokenizer + best/latest .pt (gitignored)
 ├── runs/             per-step metrics JSONL (gitignored)
-├── reports/          metrics, plots, screenshots (committed)
+├── knowledge/        curated KB cards + retrieval eval + synthetic Q&A (committed)
+│   └── synthetic/    2,000 synthetic pairs + manifest (committed)
+├── reports/          v2 metrics/plots/screenshots + v1 archive (committed)
 ├── docs/             documentation (committed)
 ├── slides/           deck generator + final PPTX (committed)
 └── src/basisllm/     package source
 ```
+
+### v2 additions (retrieval + synthetic data)
+
+- **Retrieval helper:** pure-Python BM25 in `src/basisllm/retrieval.py`; no extra dependencies. Indexes `knowledge/basis_kb.yaml` and, when present, cleaned sections in `data/processed/`. Index build ~2.3 s; answers ~15 ms.
+- **Synthetic generation:** `scripts/generate_synthetic.py` calls the locally installed OpenCode CLI in JSON event mode (`run --model ... --format json --archived`). No API key was added to the repo or environment.
+- **Free-model usage limits:** the generic `opencode/*-free` endpoint hit a workspace usage limit (HTTP 429, retryAfter ~70 min) after early testing. The final 988 external pairs came from the zero-cost **OpenCode Go** models `opencode-go/subq-savant-1.4-free`, `opencode-go/iceman-contributor-free`, and `opencode-go/beam-contributor` (all listed at $0/1M input/output/cache; verified via model catalogue and OpenCode pricing docs). `beam-contributor` is a limited-time/limited-region free contributor model.
+- **Generation run:** 130 calls (5 per card × 26 cards, 12 pairs per call), 6 workers, ~19 minutes; raw cache in gitignored `data/synthetic_cache_go/`; 15 candidates rejected by validation.
+- **Synthetic Q&A** is committed (public-safe, MIT); raw HF data, processed JSONL, tokenizer and checkpoints remain local/gitignored.
 
 ## What was installed and how
 
@@ -84,8 +94,9 @@ LLM/
 
 - The repository uses a **repo-local** Git identity: `Shally1986 <136083751+Shally1986@users.noreply.github.com>`.
 - GitHub CLI commands were authenticated outside the repository; no token was printed, logged or committed.
-- Public repository: **https://github.com/Shally1986/sap-basis-mini-gpt**.
-- The public repository contains **code, docs and reports only**. `data/`, `checkpoints/`, `runs/`, `.venv/`, `.python/` and `.cache/` are ignored by `.gitignore`.
+- Public repository: **https://github.com/Shally1986/sap-basis-mini-gpt**. v1 was pushed first; v2 adds the curated KB, retrieval helper, synthetic Q&A, full-data retrain and updated reports/docs/deck.
+- The public repository contains **code, curated KB, synthetic Q&A, docs and reports only**. `data/`, `checkpoints/`, `runs/`, `.venv/`, `.python/` and `.cache/` are ignored by `.gitignore`.
+- CI: `.github/workflows/ci.yml` runs ruff + pytest on CPU PyTorch; v1 and v2 pushes both passed.
 
 ## Notes and gotchas
 

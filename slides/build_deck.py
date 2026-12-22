@@ -1,4 +1,4 @@
-"""Build the BasisMini process deck from live reports, figures and screenshots.
+"""Build the BasisMini v2 process deck from live reports, figures and screenshots.
 
 Usage:
     .venv\\Scripts\\python.exe slides\\build_deck.py
@@ -22,7 +22,6 @@ FIGURES = REPORTS / "figures"
 OUT = ROOT / "slides" / "SAP_Basis_Mini_GPT_PoC.pptx"
 REPO_URL = "https://github.com/Shally1986/sap-basis-mini-gpt"
 
-# Palette
 NAVY = RGBColor(0x0B, 0x1F, 0x33)
 NAVY_SOFT = RGBColor(0x12, 0x32, 0x4F)
 TEAL = RGBColor(0x0F, 0x76, 0x6E)
@@ -38,32 +37,19 @@ MUTED = RGBColor(0x47, 0x55, 0x69)
 BORDER = RGBColor(0xCB, 0xD5, 0xE1)
 ROW_ALT = RGBColor(0xF1, 0xF5, 0xF9)
 RED = RGBColor(0xB9, 0x1C, 0x1C)
-
 FONT = "Segoe UI"
 SLIDE_W = 13.333
 SLIDE_H = 7.5
+TOTAL = 19
 
 
-def load_json(name: str) -> dict:
-    with open(REPORTS / name, encoding="utf-8") as f:
+def load_json(path: Path) -> dict:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
-def add_text(
-    slide,
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    text: str,
-    size: float = 16,
-    color: RGBColor = TEXT,
-    bold: bool = False,
-    align=PP_ALIGN.LEFT,
-    anchor=MSO_ANCHOR.TOP,
-    font: str = FONT,
-    italic: bool = False,
-):
+def add_text(slide, x, y, w, h, text, size=16, color=TEXT, bold=False, align=PP_ALIGN.LEFT,
+             anchor=MSO_ANCHOR.TOP, font=FONT, italic=False):
     box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = box.text_frame
     tf.word_wrap = True
@@ -75,7 +61,7 @@ def add_text(
     p = tf.paragraphs[0]
     p.alignment = align
     run = p.add_run()
-    run.text = text
+    run.text = str(text)
     run.font.name = font
     run.font.size = Pt(size)
     run.font.bold = bold
@@ -84,19 +70,7 @@ def add_text(
     return box
 
 
-def add_bullets(
-    slide,
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    items,
-    size: float = 16,
-    color: RGBColor = TEXT,
-    accent: RGBColor = TEAL,
-    space_after: float = 7,
-    line_spacing: float = 1.02,
-):
+def add_bullets(slide, x, y, w, h, items, size=16, color=TEXT, accent=TEAL, space_after=7, line_spacing=1.02):
     box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = box.text_frame
     tf.word_wrap = True
@@ -106,18 +80,14 @@ def add_bullets(
     tf.margin_bottom = 0
     first = True
     for item in items:
-        if isinstance(item, tuple):
-            level, text = item
-        else:
-            level, text = 0, item
+        level, text = item if isinstance(item, tuple) else (0, item)
         p = tf.paragraphs[0] if first else tf.add_paragraph()
         first = False
         p.space_after = Pt(space_after)
         p.line_spacing = line_spacing
-        bullet = "•  " if level == 0 else "–  "
         prefix = "" if level == 0 else "      "
         rb = p.add_run()
-        rb.text = prefix + bullet
+        rb.text = prefix + ("•  " if level == 0 else "–  ")
         rb.font.name = FONT
         rb.font.size = Pt(size if level == 0 else size - 1.5)
         rb.font.bold = True
@@ -127,13 +97,12 @@ def add_bullets(
         rt.font.name = FONT
         rt.font.size = Pt(size if level == 0 else size - 1.5)
         rt.font.color.rgb = color if level == 0 else MUTED
-        rt.font.bold = bool(level == 1 and str(text).strip().endswith(":"))
     return box
 
 
-def add_rect(slide, x, y, w, h, fill: RGBColor, line: RGBColor | None = None, rounded: bool = False, radius: float = 0.08):
-    shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
-    shape = slide.shapes.add_shape(shape_type, Inches(x), Inches(y), Inches(w), Inches(h))
+def add_rect(slide, x, y, w, h, fill, line=None, rounded=False, radius=0.08):
+    shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE,
+                                   Inches(x), Inches(y), Inches(w), Inches(h))
     shape.fill.solid()
     shape.fill.fore_color.rgb = fill
     if line is None:
@@ -152,30 +121,24 @@ def add_rect(slide, x, y, w, h, fill: RGBColor, line: RGBColor | None = None, ro
     return shape
 
 
-def add_card(slide, x, y, w, h, title, lines, accent=TEAL, title_size=17, body_size=13, fill=WHITE, title_color=TEXT):
-    card = add_rect(slide, x, y, w, h, fill, BORDER, rounded=True, radius=0.06)
-    add_rect(slide, x, y, 0.08, h, accent, rounded=False)
-    add_text(slide, x + 0.25, y + 0.16, w - 0.45, 0.4, title, size=title_size, color=title_color, bold=True)
+def add_card(slide, x, y, w, h, title, lines, accent=TEAL, title_size=17, body_size=13,
+             fill=WHITE, title_color=TEXT, bullet=True):
+    add_rect(slide, x, y, w, h, fill, BORDER, rounded=True, radius=0.06)
+    add_rect(slide, x, y, 0.08, h, accent)
+    if title:
+        add_text(slide, x + 0.24, y + 0.14, w - 0.42, 0.36, title, size=title_size, color=title_color, bold=True)
     if lines:
-        add_bullets(
-            slide,
-            x + 0.25,
-            y + 0.68,
-            w - 0.45,
-            h - 0.82,
-            lines,
-            size=body_size,
-            accent=accent,
-            space_after=5,
-        )
-    return card
+        if bullet:
+            add_bullets(slide, x + 0.24, y + (0.64 if title else 0.18), w - 0.42, h - (0.78 if title else 0.3),
+                        lines, size=body_size, accent=accent, space_after=5)
+        else:
+            add_text(slide, x + 0.24, y + (0.64 if title else 0.18), w - 0.42, h - (0.78 if title else 0.3),
+                     "\n".join(str(i) for i in lines), size=body_size, color=TEXT)
 
 
-def add_table(slide, x, y, w, h, data, col_widths=None, font_size=12.5, header_size=12.5, row_height=0.36, align_center=True):
-    rows = len(data)
-    cols = len(data[0])
-    table_shape = slide.shapes.add_table(rows, cols, Inches(x), Inches(y), Inches(w), Inches(h))
-    table = table_shape.table
+def add_table(slide, x, y, w, h, data, col_widths=None, font_size=12, header_size=12, row_height=0.37, align_center=True):
+    rows, cols = len(data), len(data[0])
+    table = slide.shapes.add_table(rows, cols, Inches(x), Inches(y), Inches(w), Inches(h)).table
     if col_widths:
         total = sum(col_widths)
         for i, cw in enumerate(col_widths):
@@ -200,146 +163,121 @@ def add_table(slide, x, y, w, h, data, col_widths=None, font_size=12.5, header_s
             run.font.size = Pt(header_size if r == 0 else font_size)
             run.font.bold = r == 0 or c == 0
             run.font.color.rgb = WHITE if r == 0 else TEXT
-            if r == 0:
-                cell.fill.solid()
-                cell.fill.fore_color.rgb = NAVY
-            else:
-                cell.fill.solid()
-                cell.fill.fore_color.rgb = WHITE if r % 2 == 1 else ROW_ALT
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = NAVY if r == 0 else (WHITE if r % 2 == 1 else ROW_ALT)
     return table
 
 
-def add_stat_tile(slide, x, y, w, h, value, label, accent=TEAL, value_size=28, label_size=12):
+def add_stat_tile(slide, x, y, w, h, value, label, accent=TEAL, value_size=28, label_size=11.5):
     add_rect(slide, x, y, w, h, WHITE, BORDER, rounded=True, radius=0.08)
     add_rect(slide, x, y, w, 0.07, accent)
-    add_text(slide, x + 0.16, y + 0.2, w - 0.32, 0.55, value, size=value_size, color=accent, bold=True)
-    add_text(slide, x + 0.16, y + h - 0.52, w - 0.32, 0.42, label, size=label_size, color=MUTED)
+    add_text(slide, x + 0.15, y + 0.18, w - 0.3, 0.5, str(value), size=value_size, color=accent, bold=True)
+    add_text(slide, x + 0.15, y + h - 0.5, w - 0.3, 0.4, label, size=label_size, color=MUTED)
 
 
-def add_image_fit(slide, image_path: Path, x, y, w, h, border: bool = False):
+def add_image_fit(slide, image_path: Path, x, y, w, h, border=False):
     with Image.open(image_path) as im:
         iw, ih = im.size
     aspect = iw / ih
     box_aspect = w / h
     if aspect >= box_aspect:
-        width = w
-        height = w / aspect
+        width, height = w, w / aspect
     else:
-        height = h
-        width = h * aspect
-    left = x + (w - width) / 2
-    top = y + (h - height) / 2
+        width, height = h * aspect, h
+    left, top = x + (w - width) / 2, y + (h - height) / 2
     if border:
-        add_rect(slide, left - 0.05, top - 0.05, width + 0.1, height + 0.1, WHITE, BORDER, rounded=False)
-    pic = slide.shapes.add_picture(str(image_path), Inches(left), Inches(top), Inches(width), Inches(height))
-    return pic
+        add_rect(slide, left - 0.05, top - 0.05, width + 0.1, height + 0.1, WHITE, BORDER)
+    return slide.shapes.add_picture(str(image_path), Inches(left), Inches(top), Inches(width), Inches(height))
 
 
-def set_notes(slide, text: str) -> None:
+def set_notes(slide, text):
     slide.notes_slide.notes_text_frame.text = text
 
 
-def base_slide(prs: Presentation, kicker: str, title: str, page: int, total: int = 15):
+def base_slide(prs, kicker, title, page):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     slide.background.fill.solid()
     slide.background.fill.fore_color.rgb = BG
     add_rect(slide, 0, 0, SLIDE_W, 0.09, TEAL)
-    add_text(slide, 0.55, 0.32, 11.5, 0.3, kicker.upper(), size=11.5, color=TEAL, bold=True)
-    add_text(slide, 0.55, 0.62, 12.2, 0.62, title, size=27, color=NAVY, bold=True)
-    add_text(slide, 0.55, 7.12, 8.5, 0.25, "BasisMini  ·  From-scratch local LLM proof of concept  ·  2026", size=9.5, color=MUTED)
-    add_text(slide, 12.15, 7.12, 0.65, 0.25, f"{page:02d}/{total}", size=9.5, color=MUTED, align=PP_ALIGN.RIGHT)
+    add_text(slide, 0.55, 0.28, 11.8, 0.28, kicker.upper(), size=11.5, color=TEAL, bold=True)
+    add_text(slide, 0.55, 0.57, 12.25, 0.62, title, size=25, color=NAVY, bold=True)
+    add_text(slide, 0.55, 7.12, 9.5, 0.25, "BasisMini v2  ·  Retrieval-grounded SAP Basis helper + from-scratch tiny LLM PoC  ·  2026", size=9, color=MUTED)
+    add_text(slide, 12.15, 7.12, 0.65, 0.25, f"{page:02d}/{TOTAL}", size=9.5, color=MUTED, align=PP_ALIGN.RIGHT)
     return slide
 
 
 def build() -> None:
-    summary = load_json("summary.json")
-    data = load_json("data_stats.json")
-    tokenizer = load_json("tokenizer_stats.json")
-    mini = summary["training"]["mini"]
-    base = summary["training"]["base"]
-    ev_mini = summary["evaluation"]["mini"]["splits"]
-    ev_base = summary["evaluation"]["base"]["splits"]
+    summary = load_json(REPORTS / "summary.json")
+    retrieval = load_json(REPORTS / "retrieval_eval.json")
+    data = load_json(REPORTS / "data_stats.json")
+    manifest = load_json(ROOT / "knowledge" / "synthetic" / "manifest.json")
+    mini, base = summary["training"]["mini"], summary["training"]["base"]
+    ev_mini, ev_base = summary["evaluation"]["mini"]["splits"], summary["evaluation"]["base"]["splits"]
+    syn_mini = summary["synthetic_unseen_card_evaluation"]["mini"]["splits"]["test"]
+    syn_base = summary["synthetic_unseen_card_evaluation"]["base"]["splits"]["test"]
+    v1_mini, v1_base = summary["v1_evaluation"]["mini"], summary["v1_evaluation"]["base"]
+    rm = retrieval["metrics"]
 
     prs = Presentation()
     prs.slide_width = Inches(SLIDE_W)
     prs.slide_height = Inches(SLIDE_H)
 
-    # ------------------------------------------------------------------ 1 Title
+    # 1 ---------------------------------------------------------------- Title
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     slide.background.fill.solid()
     slide.background.fill.fore_color.rgb = NAVY
     add_rect(slide, 0, 0, 0.18, SLIDE_H, TEAL)
-    add_rect(slide, 9.35, 0.0, 3.98, 7.5, NAVY_SOFT)
-    add_rect(slide, 9.35, 0.0, 0.08, 7.5, AMBER)
-    add_text(slide, 0.8, 0.9, 8.0, 0.35, "PROOF OF CONCEPT  ·  DECEMBER 2026", size=13, color=RGBColor(0x5E, 0xEA, 0xD4), bold=True)
-    add_text(slide, 0.72, 1.45, 8.5, 1.25, "BasisMini", size=68, color=WHITE, bold=True)
-    add_text(slide, 0.8, 2.85, 8.3, 1.2, "Building a small LLM from scratch on a single GPU", size=30, color=WHITE, bold=False)
-    add_rect(slide, 0.82, 4.18, 1.6, 0.07, AMBER)
-    add_text(
-        slide,
-        0.8,
-        4.45,
-        8.1,
-        1.3,
-        "A from-scratch byte-level BPE tokenizer, decoder-only Transformer, training loop, sampler and local demo — trained on a local GPU using a real (and messy) SAP-themed Hugging Face dataset.",
-        size=16,
-        color=RGBColor(0xCB, 0xD5, 0xE1),
-    )
-    add_text(slide, 0.8, 6.55, 8.3, 0.4, "code + docs + deck", size=11, color=RGBColor(0x94, 0xA3, 0xB8))
-    # Right panel facts
+    add_rect(slide, 9.35, 0, 3.98, SLIDE_H, NAVY_SOFT)
+    add_rect(slide, 9.35, 0, 0.08, SLIDE_H, AMBER)
+    add_text(slide, 0.8, 0.85, 8.2, 0.35, "PROOF OF CONCEPT  ·  v2  ·  DECEMBER 2026", size=13, color=RGBColor(0x5E, 0xEA, 0xD4), bold=True)
+    add_text(slide, 0.72, 1.35, 8.6, 1.15, "BasisMini", size=64, color=WHITE, bold=True)
+    add_text(slide, 0.8, 2.6, 8.4, 1.15, "From building a tiny LLM from scratch to trustworthy, cited SAP Basis answers", size=25, color=WHITE)
+    add_rect(slide, 0.82, 4.05, 1.6, 0.07, AMBER)
+    add_text(slide, 0.8, 4.3, 8.15, 1.4,
+             "v1 proved a full from-scratch LLM stack runs on a single GPU — but its free-form answers were wrong. "
+             "v2 combines a cited, retrieval-grounded Basis helper (primary) with a retrained, clearly separated tiny-LLM panel (experimental).",
+             size=15, color=RGBColor(0xCB, 0xD5, 0xE1))
+    add_text(slide, 0.8, 6.55, 8.3, 0.35, "github.com/Shally1986/sap-basis-mini-gpt", size=10.5, color=RGBColor(0x94, 0xA3, 0xB8))
     facts = [
-        ("2", "models trained: 5.3M & 7.9M params"),
-        ("~2.1M", "training tokens from 3,456 cleaned sections"),
-        ("20.40", "best validation perplexity (base)"),
-        ("18.18", "held-out test perplexity (base)"),
-        ("2–3 min", "training time per model on 8 GB NVIDIA GPU"),
+        ("100%", "retrieval top-1 & grounded-answer accuracy (52 in-house cases)"),
+        ("6 / 6", "out-of-scope questions refused (no guess)"),
+        ("2,000", "synthetic Q&A pairs from 26 curated cards"),
+        ("100%", "tokenizer text used: 10.6M characters, no cap"),
+        ("2.6–3.2 min", "tiny-LLM training time per model on 8 GB NVIDIA GPU"),
     ]
-    y = 1.0
+    y = 0.95
     for value, label in facts:
-        add_text(slide, 9.8, y, 3.0, 0.55, value, size=30, color=AMBER, bold=True)
-        add_text(slide, 9.8, y + 0.55, 3.0, 0.5, label, size=11.5, color=RGBColor(0xCB, 0xD5, 0xE1))
-        y += 1.2
-    set_notes(
-        slide,
-        "Welcome. This deck documents an end-to-end proof of concept: building a small language model completely from scratch on a single GPU. "
-        "We cover the goal, the hardware, the dataset audit, the tokenizer, the model and training loop, results, what the demo actually produces, limitations and next steps.",
-    )
+        add_text(slide, 9.8, y, 3.05, 0.5, value, size=27, color=AMBER, bold=True)
+        add_text(slide, 9.8, y + 0.48, 3.05, 0.5, label, size=10.5, color=RGBColor(0xCB, 0xD5, 0xE1))
+        y += 1.18
+    set_notes(slide, "This is v2 of the BasisMini proof of concept. After testing v1, the user — a Basis expert — correctly found the tiny from-scratch model's free-form answers unreliable. v2 keeps that engineering PoC but makes a cited, retrieval-grounded helper the primary answer path, adds a curated Basis knowledge base and 2,000 synthetic Q&A pairs, and retrains both tiny models on all kept real rows with a tokenizer trained on 100% of text.")
 
-    # ------------------------------------------------------------------ 2 Goal
-    slide = base_slide(prs, "01 · Goal", "The question: can we build an LLM locally, from scratch?", 2)
-    add_card(slide, 0.55, 1.55, 3.95, 3.55, "Goal", [
-        "Build every layer ourselves: data pipeline, tokenizer, Transformer, training loop, sampler, UI",
-        "Prove the whole loop runs on a single GPU",
-        "Use a real SAP-themed Hugging Face dataset",
-        "Commit reproducible code, docs and evidence to GitHub",
-    ], accent=TEAL, body_size=14)
-    add_card(slide, 4.7, 1.55, 3.95, 3.55, "Constraints", [
-        "8 GB NVIDIA GPU",
-        "Raw data and weights stay local (PII / provenance)",
-        "Small model and short training time",
-        "No pre-trained weights, no transformers, no external LLM APIs",
-    ], accent=BLUE, body_size=14)
-    add_card(slide, 8.85, 1.55, 3.93, 3.55, "Definition of done", [
-        "Validation loss falls clearly from random",
-        "Held-out perplexity measured for two model sizes",
-        "Local chat demo answers in SAP-style formatting",
-        "Tests, lint, CI, documentation and a process deck",
-    ], accent=AMBER, body_size=14)
-    add_rect(slide, 0.55, 5.45, 12.23, 1.2, NAVY, rounded=True, radius=0.08)
-    add_text(slide, 0.85, 5.62, 11.7, 0.4, "Explicitly out of scope", size=16, color=AMBER, bold=True)
-    add_text(
-        slide, 0.85, 6.02, 11.7, 0.45,
-        "Production SAP advice  ·  factuality guarantees  ·  SAP Note verification  ·  public hosting of models trained on this dataset",
-        size=13.5, color=WHITE,
-    )
-    set_notes(
-        slide,
-        "The goal was deliberately narrow: prove that the complete LLM stack can be built locally from scratch. "
-        "That means writing the tokenizer, model, training loop and sampler ourselves and using only PyTorch primitives. "
-        "We also set guardrails: raw data and checkpoints stay local, and this is not a production SAP assistant.",
-    )
+    # 2 ---------------------------------------------------------------- Goal & pivot
+    slide = base_slide(prs, "01 · Goal & evolution", "From 'build an LLM from scratch' to 'answers a Basis expert can trust'", 2)
+    add_card(slide, 0.55, 1.5, 3.95, 4.95, "v1 — what we proved", [
+        "Byte-level BPE, decoder-only GPT, training loop, sampler and Gradio demo built from scratch",
+        "Two models trained locally: 5.34M and 7.87M parameters",
+        "Loss fell from ~7.7 to ~3.0; held-out ppl ~18–21",
+        "Weakness: free-form replies often wrong, repetitive or mixed SAP topics — user correctly rejected them",
+    ], accent=MUTED, body_size=13.5)
+    add_card(slide, 4.7, 1.5, 3.95, 4.95, "v2 — what we changed", [
+        "Primary: retrieval-grounded helper over 26 original curated Basis cards + 3,577 local dataset sections",
+        "Deterministic cited answers; strict 'No reliable match' fallback; no LLM facts in main answer",
+        "Full-data retrain: no 12k cap, tokenizer on 100% of 10.6M chars",
+        "2,000 synthetic Q&A pairs from cards (procedural + zero-cost OpenCode Go models)",
+        "Tiny LLM kept in a separate, unverified experimental panel",
+    ], accent=TEAL, body_size=13)
+    add_card(slide, 8.85, 1.5, 3.93, 4.95, "Why not rename to HANA?", [
+        "The dataset is NOT HANA-only",
+        "It mixes HANA troubleshooting with SAP BTP/Cloud, S/4HANA security, ABAP and other guides",
+        "Only a minority of sections are actual HANA troubleshooting",
+        "So 'Basis' stays — and curated cards drive correctness rather than pretending the corpus is HANA-only",
+    ], accent=AMBER, body_size=13)
+    add_rect(slide, 0.55, 6.65, 12.23, 0.38, NAVY, rounded=True, radius=0.12)
+    add_text(slide, 0.8, 6.72, 11.8, 0.28, "User decisions: Layout A · 2,000 synthetic pairs · agent + OpenCode zero-cost models · confirmed Beam Contributor is $0/1M", size=11, color=WHITE, bold=True)
+    set_notes(slide, "The project evolved in two clear stages. v1 proved the full from-scratch pipeline but failed the real test: useful answers for a Basis expert. v2 responds with a combined architecture: retrieval grounding for correctness, plus a full-data and synthetic-Q&A retrain of the tiny LLM as an experimental artifact. We also clarified why the name stays BasisMini: the dataset is a mix of SAP content, not HANA-only.")
 
-    # ------------------------------------------------------------------ 3 Environment
+    # 3 ---------------------------------------------------------------- Environment
     slide = base_slide(prs, "02 · Setup", "Hardware and environment", 3)
     env_rows = [
         ["Component", "Value"],
@@ -351,349 +289,377 @@ def build() -> None:
         ["PyTorch / CUDA", "2.16.0+cu132 · CUDA 13.2 runtime"],
         ["Other tools", "Gradio 6.34 · pandas 3.1 · python-pptx 1.0.2"],
     ]
-    add_table(slide, 0.55, 1.6, 6.55, 4.55, env_rows, col_widths=[1.6, 4.0], font_size=12.5, row_height=0.47)
-    add_card(slide, 7.4, 1.6, 5.38, 2.2, "Workspace-local installation", [
-        "All Python packages live in .venv/ under the workspace",
-        "uv-managed Python, uv caches and datasets stay inside the workspace and are gitignored",
-        "Only GitHub CLI was a system-level install (winget)",
-    ], accent=TEAL, body_size=13)
-    add_card(slide, 7.4, 4.0, 5.38, 2.15, "Verified before training", [
-        "torch.cuda.is_available() = True; bf16 matmul OK",
-        "GPU memory check passed",
-        "pytest 11/11 and ruff clean at bootstrap",
-    ], accent=BLUE, body_size=13)
-    add_text(slide, 0.55, 6.45, 12.2, 0.35, "Note: no CUDA toolkit, WSL or Docker was needed — the PyTorch wheel bundles CUDA runtime libraries.", size=11.5, color=MUTED, italic=True)
-    set_notes(
-        slide,
-        "Training used a single 8 GB NVIDIA GPU. "
-        "We installed everything project-related inside the workspace: Python 3.12, PyTorch 2.16 with CUDA 13.2 wheels, Gradio and the rest. "
-        "The only system-level tool was GitHub CLI. We verified CUDA and bf16 matmul before writing training code.",
-    )
+    add_table(slide, 0.55, 1.55, 6.55, 4.5, env_rows, col_widths=[1.6, 4.0], font_size=12.5, row_height=0.46)
+    add_card(slide, 7.4, 1.55, 5.38, 2.3, "Everything project-local", [
+        "Everything runs from the repository folder",
+        "Python, uv caches, data, checkpoints, runs inside workspace; .venv/.python/.cache/data/checkpoints/runs gitignored",
+        "Only GitHub CLI was system-level (winget); OpenCode desktop CLI used for synthetic generation",
+    ], accent=TEAL, body_size=12.5)
+    add_card(slide, 7.4, 4.05, 5.38, 2.0, "Verified", [
+        "CUDA available · bf16 matmul OK · 8 GB VRAM",
+        "17 CPU tests + ruff in GitHub Actions CI",
+        "Two v1 CI runs + v2 CI run all passed",
+    ], accent=BLUE, body_size=12.5)
+    add_text(slide, 0.55, 6.3, 12.2, 0.55, "No CUDA toolkit, WSL or Docker needed — PyTorch wheels bundle CUDA 13.2. Raw dataset and dataset-derived checkpoints never leave the local environment.", size=11.5, color=MUTED, italic=True)
+    set_notes(slide, "The environment is unchanged from v1: a single 8 GB NVIDIA GPU. Everything project-specific lives under the workspace. For v2 we additionally used the locally installed OpenCode CLI to call zero-cost OpenCode Go models for synthetic paraphrases. No paid API key was used.")
 
-    # ------------------------------------------------------------------ 4 Dataset
-    slide = base_slide(prs, "03 · Data audit", "The dataset: useful, but messier than its name", 4)
-    add_stat_tile(slide, 0.55, 1.55, 2.55, 1.3, f"{data['source_rows']:,}", "source rows in parquet", accent=TEAL, value_size=30)
-    add_stat_tile(slide, 3.24, 1.55, 2.55, 1.3, "4.1 MB", "one parquet shard (header + content)", accent=BLUE, value_size=26)
-    add_stat_tile(slide, 5.93, 1.55, 2.55, 1.3, "2 cols", "header · content", accent=AMBER, value_size=26)
-    add_text(slide, 0.55, 3.1, 7.95, 0.4, "What the audit found", size=19, color=NAVY, bold=True)
-    add_bullets(slide, 0.55, 3.6, 7.9, 2.85, [
-        "orkungedik/SAP-basis-dataset @ revision e296c1d8 — tagged apache-2.0 by uploader; underlying text provenance unverified",
-        "A mixed collection: HANA troubleshooting/performance chapters alongside SAP BTP/Cloud, S/4HANA security and other guides",
-        "Section numbers restart across documents — the same number prefix can be unrelated content",
-        "parquet itself contains real contact-list rows (names, emails, phones) → PII scan and drop",
-        "trans.csv (~12.5k lines of transaction codes + real contacts) was deliberately never downloaded",
-    ], size=14, space_after=7)
-    add_card(slide, 8.75, 1.55, 4.03, 4.9, "Dataset card facts", [
-        "Current revision: 3,931 rows — not the 771-row Q&A shape from older viewer snippets",
-        "Raw data is never committed",
-        "Cleaned data and checkpoints stay local; repo is public code-only",
-        "SAP docs are copyrighted; no public model hosting on this corpus",
-        "SAP and SAP Basis are trademarks of SAP SE",
-    ], accent=RED, body_size=13)
-    set_notes(
-        slide,
-        "The Hugging Face dataset was the starting point. We audited it live and found it is not a clean SAP Basis troubleshooting corpus. "
-        "It mixes several SAP guides, restarts numbering across documents, includes contact lists with personal data inside the parquet, and ships a trans.csv with transaction codes and contact details. "
-        "We excluded trans.csv completely, drop PII rows, keep raw data local, and treat this strictly as a proof of concept.",
-    )
+    # 4 ---------------------------------------------------------------- Dataset audit
+    slide = base_slide(prs, "03 · Data audit", "The dataset: useful, but a mixed SAP corpus with PII", 4)
+    add_stat_tile(slide, 0.55, 1.5, 2.55, 1.25, f"{data['source_rows']:,}", "source parquet rows", accent=TEAL, value_size=29)
+    add_stat_tile(slide, 3.24, 1.5, 2.55, 1.25, "2 cols", "header · content", accent=BLUE, value_size=25)
+    add_stat_tile(slide, 5.93, 1.5, 2.55, 1.25, "108", "PII/contact rows dropped", accent=RED, value_size=29)
+    add_bullets(slide, 0.55, 3.05, 7.9, 3.1, [
+        "orkungedik/SAP-basis-dataset @ e296c1d8 — tagged apache-2.0 by uploader; underlying text provenance unverified",
+        "Mixed SAP material: HANA troubleshooting/performance + SAP BTP/Cloud, S/4HANA security, ABAP and other guides",
+        "Section numbers restart across documents; same prefix can mean unrelated content",
+        "Parquet contains real contact-list rows (names, emails, phones) → regex PII scan drops rows before writing training data",
+        "trans.csv (~12.5k lines of tcodes + real contact details) was deliberately never downloaded",
+        "HANA-only rename would be misleading — only a minority of sections are HANA troubleshooting",
+    ], size=13.5, space_after=7)
+    add_card(slide, 8.75, 1.5, 4.03, 4.95, "Guardrails", [
+        "Raw parquet, processed JSONL and dataset-derived checkpoints are local and gitignored",
+        "Repository holds code, original curated cards, synthetic Q&A generated only from those cards, docs and reports",
+        "No SAP documentation text copied into the KB; no SAP Note numbers allowed",
+        "Dataset-derived model is never publicly hosted",
+        "SAP and SAP Basis are trademarks of SAP SE; not affiliated",
+    ], accent=RED, body_size=12.5)
+    set_notes(slide, "The Hugging Face dataset remains a mixed and legally murky source. v2 keeps it strictly local. It contains contact rows that our scan drops, and we never touch trans.csv. Importantly, because it is not a clean SAP Basis or HANA corpus, we do not pretend a larger tiny model trained on it can answer Basis questions reliably. Curated cards and synthetic data derived from them are the clean, public-safe source for the grounded helper.")
 
-    # ------------------------------------------------------------------ 5 Cleaning & splits
-    slide = base_slide(prs, "04 · Data pipeline", "Cleaning, PII handling and group-aware splits", 5)
+    # 5 ---------------------------------------------------------------- Data v2 cleaning
+    slide = base_slide(prs, "04 · Data v2", "Full-data cleaning: no length cap, 3,577 sections kept", 5)
     funnel = [
         ["Stage", "Rows"],
         ["Source parquet", f"{data['source_rows']:,}"],
         ["Drop short (<80 chars)", f"− {data['dropped_short']}"],
-        ["Drop huge (>12,000 chars)", f"− {data['dropped_too_long']}"],
         ["Drop PII / contact rows", f"− {data['dropped_pii']}"],
         ["Drop exact duplicates", f"− {data['dropped_duplicate']}"],
-        ["Kept after cleaning", f"{data['rows_after_cleaning']:,}"],
+        ["Kept (all lengths)", f"{data['rows_after_cleaning']:,}"],
     ]
-    add_table(slide, 0.55, 1.55, 4.35, 3.3, funnel, col_widths=[2.9, 1.0], font_size=12.5, row_height=0.4)
-    add_bullets(slide, 0.55, 5.05, 4.4, 1.7, [
-        ("PII matches: 91 email, 79 phone (some rows both)"),
-        ("Splits by whole section groups, e.g. 3.1.5"),
-        ("Train 2,765 · Val 346 · Test 345  (80 / 10 / 10)"),
-    ], size=12.5, space_after=4)
-    add_image_fit(slide, FIGURES / "data_overview.png", 5.1, 1.5, 7.75, 4.75, border=True)
-    add_text(slide, 5.2, 6.38, 7.6, 0.35, "Largest section groups and the final split. Processed JSONL and plots are regenerated by scripts/prepare_data.py.", size=10.5, color=MUTED)
-    set_notes(
-        slide,
-        "Cleaning turned 3,931 rows into 3,456 usable sections. We dropped short fragments, giant reference-table dumps, PII rows and duplicates. "
-        "The split is group-aware: all sections sharing the first three numbering levels stay in one split, so validation and test contain unseen section groups. "
-        "The class distribution is 80/10/10 by rows. Raw and processed data never enter Git.",
-    )
+    add_table(slide, 0.55, 1.55, 4.25, 2.8, funnel, col_widths=[2.8, 1.0], font_size=12.5, row_height=0.4)
+    add_bullets(slide, 0.55, 4.6, 4.3, 2.0, [
+        ("Splits by whole section groups: 2,861 / 358 / 358 (80/10/10)"),
+        ("121 rows > 12,000 chars now included; 32 > 24,000; max 264,923"),
+        ("Total response text 11.62M chars; tokenizer trained on 100% of 10.6M training chars (10.0 s)"),
+    ], size=12.5, space_after=5)
+    add_image_fit(slide, FIGURES / "data_overview.png", 5.05, 1.45, 7.8, 4.85, border=True)
+    add_text(slide, 5.2, 6.42, 7.6, 0.35, "Largest section groups and final split (data_overview.png). PII handling unchanged from v1.", size=10.5, color=MUTED)
+    set_notes(slide, "Per the user's request, the v2 cleaning removes the 12,000-character cap. That takes kept rows from 3,456 to 3,577. Splits are 2,861 train, 358 validation and 358 test by whole section groups. The tokenizer is trained from scratch on 100% of the 10.6 million training characters, no cap, in 10 seconds. Long reference tables are now part of the data; packing handles them, but they make real-held-out perplexity harder and less comparable to v1.")
 
-    # ------------------------------------------------------------------ 6 Tokenizer
-    slide = base_slide(prs, "05 · Tokenizer", "Tokenizer: byte-level BPE from scratch", 6)
-    add_bullets(slide, 0.55, 1.6, 6.9, 4.9, [
-        "Pre-tokenise text, map UTF-8 bytes to printable Unicode characters (lossless for any input)",
-        "Learn merges by weighted pair frequency using a pair-count table, inverted index and heap",
-        "Reserve 5 chat special tokens + 256 byte tokens, then 1,787 learned merges",
-        "Encode applies merges by rank; decode reverses the byte mapping; round-trip tests cover Unicode, markdown and code",
-        "Vocabulary is saved next to every checkpoint so the demo is self-contained",
-        "No Hugging Face tokenizers or SentencePiece — every merge is learned by our code",
-    ], size=15, space_after=11)
-    add_stat_tile(slide, 7.75, 1.6, 2.45, 1.35, f"{tokenizer['vocab_size']:,}", "vocabulary size", accent=TEAL, value_size=30)
-    add_stat_tile(slide, 10.33, 1.6, 2.45, 1.35, f"{tokenizer['learned_merges']:,}", "learned merges", accent=BLUE, value_size=30)
-    add_stat_tile(slide, 7.75, 3.13, 2.45, 1.35, f"{tokenizer['splits']['train']['chars_per_token']:.2f}", "chars per token (train)", accent=AMBER, value_size=28)
-    add_stat_tile(slide, 10.33, 3.13, 2.45, 1.35, f"{tokenizer['bpe_train_seconds']} s", "BPE training time", accent=TEAL, value_size=28)
-    add_stat_tile(slide, 7.75, 4.66, 2.45, 1.35, f"{tokenizer['splits']['train']['mean_tokens_per_example']:.0f}", "mean tokens / example", accent=BLUE, value_size=28)
-    add_stat_tile(slide, 10.33, 4.66, 2.45, 1.35, "1,024", "context window (tokens)", accent=AMBER, value_size=28)
-    add_text(slide, 7.75, 6.18, 5.0, 0.55, "p95 example length is ~2,000 tokens, so longer sections span multiple packed blocks during training.", size=10.5, color=MUTED, italic=True)
-    set_notes(
-        slide,
-        "The tokenizer is a byte-level BPE trained from scratch in about five seconds. It has 2,048 tokens: five chat specials, 256 byte tokens and 1,787 learned merges. "
-        "The compression is about 3.17 characters per token. The average training example is roughly 750 tokens, with p95 around 2,000, which is why context is 1,024 and long sections cross block boundaries.",
-    )
-
-    # ------------------------------------------------------------------ 7 Architecture
-    slide = base_slide(prs, "06 · Architecture", "Model: a decoder-only GPT from primitives", 7)
-    cfg_rows = [
-        ["Config", "mini", "base"],
-        ["Layers", "6", "4"],
-        ["d_model / heads", "256 / 4", "384 / 6"],
-        ["MLP hidden (SwiGLU)", "704", "1,024"],
-        ["Context / vocab", "1,024 / 2,048", "1,024 / 2,048"],
-        ["Parameters", "5.34M", "7.87M"],
-        ["Best val ppl", f"{mini['best']['val_ppl']:.2f}", f"{base['best']['val_ppl']:.2f}"],
+    # 6 ---------------------------------------------------------------- Curated KB
+    slide = base_slide(prs, "05 · Curated knowledge base", "26 original Basis cards: the source of trustworthy answers", 6)
+    cats = [
+        ("Availability & startup", "system down, work-process restart, DB connect, system hang"),
+        ("Performance & workload", "backlog, CPU, ABAP memory, locks, DB time"),
+        ("Diagnostics & logs", "ST22 dumps, SM13 updates, support evidence"),
+        ("Jobs, spool, transports", "SM37 cancelled/stuck, SP01/SPAD, STMS import & release/export"),
+        ("Interfaces & RFC", "SM59, SM58/SMQ1/SMQ2, IDoc WE02/BD87/WE20"),
+        ("Users, security, HANA", "SU53/auth, logon/SSO, TLS, HANA memory/SQL/HSR"),
     ]
-    add_table(slide, 0.55, 1.6, 5.6, 3.7, cfg_rows, col_widths=[2.25, 1.5, 1.5], font_size=13, row_height=0.48)
-    add_card(slide, 0.55, 5.45, 5.6, 1.25, "Also built from scratch", [
-        "KV-cache sampling · temperature · top-k/top-p · repetition penalty · seeded generation",
-    ], accent=BLUE, body_size=12.5, title_size=15)
-    add_text(slide, 6.55, 1.55, 6.2, 0.4, "One block × N layers", size=18, color=NAVY, bold=True)
+    y = 1.55
+    for name, desc in cats:
+        add_rect(slide, 0.55, y, 7.35, 0.68, WHITE, BORDER, rounded=True, radius=0.08)
+        add_text(slide, 0.75, y + 0.11, 2.5, 0.45, name, size=12.5, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+        add_text(slide, 3.25, y + 0.11, 4.45, 0.45, desc, size=11.5, color=TEXT, anchor=MSO_ANCHOR.MIDDLE)
+        y += 0.77
+    add_card(slide, 8.2, 1.55, 4.58, 4.6, "Every card contains", [
+        "Summary, likely causes, ordered checks, next steps",
+        "Cautions and escalation criteria",
+        "Tcodes, keywords, example questions",
+        "Original wording — no SAP docs copied, no SAP Note numbers (enforced by tests)",
+        "Eval set: 52 curated questions (2/card) + 6 out-of-scope",
+    ], accent=BLUE, body_size=12.5)
+    add_text(slide, 0.55, 6.3, 12.2, 0.55, "Example [KB-13] Background job cancelled in SM37: check job log/spool → ST22/SM21 → variant/user/file/RFC/DB checks → fix cause → rerun carefully. Caution: don't rerun mass updates blindly; don't grant SAP_ALL.", size=11.5, color=MUTED, italic=True)
+    set_notes(slide, "The curated knowledge base is the foundation of correctness. We wrote 26 original cards spanning the most common Basis troubleshooting areas, each with structured checks, next steps, cautions and escalation criteria. Tests reject any SAP Note number and verify schema. No SAP documentation text was copied. It is generic guidance, not a replacement for official docs, but it gives us a clean, MIT-licensed source for grounded answers and synthetic data.")
+
+    # 7 ---------------------------------------------------------------- Retrieval architecture
+    slide = base_slide(prs, "06 · Grounded architecture", "How a grounded answer is built — no LLM facts", 7)
     flow = [
-        ("Token embedding + dropout", TEAL_LIGHT),
-        ("RMSNorm → causal self-attention with RoPE (SDPA) → residual", BLUE_LIGHT),
-        ("RMSNorm → SwiGLU feed-forward → residual", AMBER_LIGHT),
-        ("Final RMSNorm → tied LM head → logits", TEAL_LIGHT),
+        ("1", "User question", "tokens: lowercase words + tcodes, stop-words removed", TEAL_LIGHT),
+        ("2", "BM25 retrieval (2 indexes)", "26 curated cards (title/keywords/tcodes/examples weighted) · 3,577 local dataset sections", BLUE_LIGHT),
+        ("3", "Confidence rules", "curated: High ≥10 / Med ≥4 + coverage gates · dataset: score ≥7, coverage ≥0.67, ≥2 terms", AMBER_LIGHT),
+        ("4", "Deterministic composer", "card → structured cited answer [KB-xx] (+ strong excerpts [DS:row_xxxxx]) · dataset-only → extractive snippet · else NO MATCH", TEAL_LIGHT),
+        ("5", "Sources + fallback", "scores, coverage, top checks/snippets shown · 'No reliable match' instead of guessing", BLUE_LIGHT),
     ]
-    y = 2.08
-    for text, fill in flow:
-        add_rect(slide, 6.55, y, 6.2, 0.68, fill, BORDER, rounded=True, radius=0.12)
-        add_text(slide, 6.75, y + 0.14, 5.85, 0.42, text, size=13, color=TEXT, bold=True)
-        y += 0.86
-    add_text(slide, 6.55, 5.6, 6.2, 0.3, "Training objective", size=16, color=NAVY, bold=True)
-    add_text(slide, 6.55, 5.98, 6.2, 0.75, "Next-token cross-entropy on assistant tokens + <|end|> only. Packed 1,024-token windows; prompt/system tokens masked out.", size=13, color=TEXT)
-    add_text(slide, 0.55, 6.95, 6.0, 0.25, "", size=8)
-    set_notes(
-        slide,
-        "The model is a standard modern decoder-only Transformer implemented from primitives: RMSNorm, RoPE, causal attention through PyTorch's scaled dot-product attention, SwiGLU and tied embeddings. "
-        "We compared a 5.34M-parameter six-layer mini model with a 7.87M-parameter four-layer wider base model. Both use a 1,024-token context. "
-        "The training objective is cross-entropy only on assistant tokens and the end-of-turn token.",
-    )
+    y = 1.5
+    for num, title, desc, fill in flow:
+        add_rect(slide, 0.55, y, 0.62, 0.78, TEAL if num in {"1", "3", "5"} else BLUE, rounded=True, radius=0.15)
+        add_text(slide, 0.55, y + 0.16, 0.62, 0.45, num, size=22, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
+        add_rect(slide, 1.35, y, 7.25, 0.78, fill, BORDER, rounded=True, radius=0.08)
+        add_text(slide, 1.55, y + 0.07, 6.9, 0.28, title, size=14, color=NAVY, bold=True)
+        add_text(slide, 1.55, y + 0.36, 6.9, 0.36, desc, size=10.8, color=TEXT)
+        y += 0.93
+    add_card(slide, 8.95, 1.5, 3.83, 2.6, "Why this is trustworthy", [
+        "Answers come from vetted cards/extracts, not model weights",
+        "Every answer cites its source(s)",
+        "No match → refusal, not hallucination",
+        "Dataset excerpts only when clearly on-topic",
+    ], accent=TEAL, body_size=12)
+    add_card(slide, 8.95, 4.28, 3.83, 2.35, "Tiny LLM panel — separate", [
+        "Runs only when user opens accordion and clicks",
+        "Labelled experimental / unverified",
+        "Never edits or feeds the grounded answer",
+        "Layout A chosen by the user",
+    ], accent=AMBER, body_size=12, title_size=15)
+    add_text(slide, 0.55, 6.3, 8.1, 0.45, "Layout A: verified answer first; experimental tiny-LLM note below in its own box.", size=11.5, color=MUTED, italic=True)
+    set_notes(slide, "This is the heart of v2. The user's question is tokenized and searched against two separate BM25 indexes. Curated cards are preferred when they pass confidence thresholds; the structured answer is rendered deterministically with a citation. Strongly relevant dataset excerpts can be appended, otherwise a dataset-only match returns a clearly labelled extractive excerpt. If nothing passes, the helper says it found no reliable match rather than guessing. The from-scratch tiny LLM lives in a separate accordion and never contributes to this path.")
 
-    # ------------------------------------------------------------------ 8 Training setup
-    slide = base_slide(prs, "07 · Training", "Training setup and compute profile", 8)
-    add_bullets(slide, 0.55, 1.6, 5.9, 4.8, [
-        "AdamW (β = 0.9, 0.95), weight decay 0.1 on matrices, 0 on norms; gradient clip 1.0",
-        "Linear warmup 40 steps, then cosine decay to 10% of peak LR; dropout 0.1",
-        "bf16 autocast on CUDA; no CUDA toolkit required",
-        "Data: 2.09M train tokens → 2,037 blocks; 1.79M assistant tokens scored (85.8%)",
-        "Validation: 267.9K tokens → 262 blocks; early stopping patience 3 evaluations",
-        "Best checkpoint selected by validation loss; tokenizer copied beside checkpoints",
-    ], size=14.5, space_after=11)
+    # 8 ---------------------------------------------------------------- Retrieval eval
+    slide = base_slide(prs, "07 · Retrieval evaluation", "Retrieval evaluation: 58/58 correct on the in-house suite", 8)
+    add_stat_tile(slide, 0.55, 1.5, 2.38, 1.28, f"{rm['curated_top1_accuracy']*100:.0f}%", "curated Top-1 (52 cases)", accent=TEAL, value_size=29)
+    add_stat_tile(slide, 3.07, 1.5, 2.38, 1.28, f"{rm['curated_mrr']:.3f}", "MRR (52 cases)", accent=BLUE, value_size=29)
+    add_stat_tile(slide, 5.59, 1.5, 2.38, 1.28, f"{rm['grounded_answer_accuracy']*100:.0f}%", "grounded-answer accuracy", accent=TEAL, value_size=29)
+    add_stat_tile(slide, 8.11, 1.5, 2.38, 1.28, f"{rm['out_of_scope_no_match_rate']*100:.0f}%", "OOS refused (6/6)", accent=AMBER, value_size=29)
+    add_stat_tile(slide, 10.63, 1.5, 2.15, 1.28, "15 ms", "mean answer time", accent=BLUE, value_size=26)
+    add_card(slide, 0.55, 3.08, 5.9, 3.55, "What was tested", [
+        "52 curated-card questions (two independent phrasings per card) + 6 off-topic questions",
+        "Index: 26 cards + 3,577 local dataset sections; build 2.3 s",
+        "Grounded answer must cite the expected card; OOS must return no grounded answer and no sources",
+        "Dataset-only excerpt path checked separately (partial-coverage warning, no generated steps)",
+        "In-house regression suite: 5 ambiguous/failing cases were fixed with realistic examples, stop-words, and stricter dataset-only coverage (≥0.67, ≥2 matched terms)",
+    ], accent=TEAL, body_size=12.5)
+    add_card(slide, 6.65, 3.08, 6.13, 3.55, "Example answer structure ([KB-13] Job cancelled)", [
+        "Category · Confidence: High · Grounding [KB-13]",
+        "Summary → Likely causes (5) → Checks to run (5, with SM37/ST22/SM21/SM12)",
+        "Next steps (3) → Cautions (no blind rerun; no SAP_ALL shortcut)",
+        "Escalate if → Related transactions → Sources [KB-13]",
+        "Supplementary dataset excerpts only when clearly on-topic (e.g. HANA CPU → row_00047)",
+    ], accent=BLUE, body_size=12.5)
+    set_notes(slide, "On the in-house evaluation suite, every one of the 52 curated questions gets the expected card as its primary citation, and all six out-of-scope questions are refused. Mean answer time is about 15 milliseconds. We are transparent that this is an in-house suite built alongside the KB, and that five initially failing or ambiguous cases were fixed by adding realistic phrasing examples and tightening dataset-only rules. It is a strong regression result, not an independent benchmark.")
+
+    # 9 ---------------------------------------------------------------- Synthetic data
+    slide = base_slide(prs, "08 · Synthetic Q&A", "2,000 synthetic Q&A pairs from the 26 curated cards", 9)
+    add_stat_tile(slide, 0.55, 1.5, 2.38, 1.28, f"{manifest['total_generated']:,}", "total pairs", accent=TEAL, value_size=30)
+    add_stat_tile(slide, 3.07, 1.5, 2.38, 1.28, f"{manifest['train_pairs']:,}", "train pairs (22 cards)", accent=BLUE, value_size=28)
+    add_stat_tile(slide, 5.59, 1.5, 2.38, 1.28, f"{manifest['test_unseen_cards_pairs']}", "unseen-card test pairs (4 cards)", accent=AMBER, value_size=28)
+    add_stat_tile(slide, 8.11, 1.5, 2.38, 1.28, f"{manifest['generator_counts']['procedural']:,}", "procedural pairs", accent=MUTED, value_size=28)
+    add_stat_tile(slide, 10.63, 1.5, 2.15, 1.28, f"{manifest['generator_counts']['opencode_free_model']}", "external pairs", accent=TEAL, value_size=28)
+    add_card(slide, 0.55, 3.05, 6.15, 3.6, "Generation: procedural + zero-cost OpenCode Go", [
+        "Procedural: title/cause/tcode/category templates + prefixed examples + 4 deterministic answer styles",
+        "External: local opencode-cli calls to subq-savant-1.4-free (336), beam-contributor (329), iceman-contributor-free (323)",
+        "All three verified $0/1M input/output/cache; user asked to confirm beam-contributor → docs + API both confirm free (limited time/region)",
+        "Free-tier incident: generic opencode/*-free endpoint hit workspace limit (HTTP 429, ~70 min retry); switched cleanly to OpenCode Go zero-cost models",
+        "130 calls, 6 workers, ~19 min; raw cache local/gitignored",
+    ], accent=TEAL, body_size=11.8)
+    add_card(slide, 6.9, 3.05, 5.88, 3.6, "Validation & holdout isolation", [
+        "Only card facts allowed; no new tcodes, no SAP Note numbers, no meta/refusals",
+        "Checks: JSON parse, lengths, allowed tcodes, card overlap ≥0.22, ≥25 content tokens, unique questions",
+        "15 external candidates rejected (10 off-topic, 2 meta, 3 duplicate); all quotas met",
+        "4 holdout cards excluded from synthetic training: spool, transport import, HANA replication, authorization",
+        "2,000 unique questions · 0 SAP Note mentions · MIT licence (derived only from MIT cards)",
+    ], accent=BLUE, body_size=11.8)
+    add_text(slide, 0.55, 6.75, 12.2, 0.3, "Files: knowledge/synthetic/train.jsonl (1,693) · test_unseen_cards.jsonl (307) · manifest.json · tests/test_synthetic.py", size=10.5, color=MUTED, italic=True)
+    set_notes(slide, "We generated 2,000 question-answer pairs from the curated cards only, split evenly between deterministic procedural pairs and natural paraphrases from three zero-cost OpenCode Go models. The user asked us to confirm Beam Contributor is free: both the live model catalogue and OpenCode docs show $0 per million input, output and cache. Our first attempt used the generic free endpoint and hit its workspace limit; we discarded that incomplete run and regenerated cleanly with Go's zero-cost models. Strict validation rejected 15 external candidates, and four cards are held out entirely from synthetic training for an honest unseen-card LLM test.")
+
+    # 10 --------------------------------------------------------------- LLM v2 setup
+    slide = base_slide(prs, "09 · Tiny LLM v2", "Full-data + synthetic retrain of both from-scratch models", 10)
+    add_card(slide, 0.55, 1.5, 5.95, 4.95, "What changed", [
+        "No 12k character cap: 3,577 real sections (2,861 train / 358 val / 358 test)",
+        "Tokenizer retrained from scratch on 100% of v2 training text: 10,601,005 chars, 10.0 s, vocab 2,048, 1,787 merges",
+        "Training mix: 4,554 examples = 2,861 real train + 1,693 synthetic Q&A (857 procedural + 836 external)",
+        "3,161,616 raw tokens → 3,088 packed 1,024-token blocks; 2,685,298 scored assistant tokens (84.9%)",
+        "Validation/test remain real sections; 4-card synthetic holdout evaluated separately",
+        "Architecture and hyperparameters otherwise same: mini 6×256, base 4×384, RoPE/RMSNorm/SwiGLU/SDPA, tied embeddings, AdamW, warmup+cosine, bf16, dropout 0.1",
+    ], accent=TEAL, body_size=12.8)
     train_rows = [
-        ["Setting", "mini", "base"],
+        ["Setting", "mini v2", "base v2"],
         ["Peak LR / batch", "8e-4 / 16", "6e-4 / 12"],
-        ["Steps planned", "1,280", "1,700"],
-        ["Best step / epoch", "1,160 / 10", "1,020 / 6"],
-        ["Tokens seen", "20.97M", "13.64M"],
+        ["Steps planned / done", "1,930 / 1,620", "2,580 / 1,500"],
+        ["Eval interval / patience", "60 / 4", "50 / 4"],
+        ["Tokens seen", "26.54M", "18.43M"],
         ["Wall time", f"{mini['wall_time_sec']:.1f} s", f"{base['wall_time_sec']:.1f} s"],
-        ["Avg throughput", "134.3k tok/s", "109.5k tok/s"],
+        ["Avg throughput", "137.9k tok/s", "117.4k tok/s"],
         ["Peak VRAM", f"{mini['peak_vram_mb']:.0f} MB", f"{base['peak_vram_mb']:.0f} MB"],
     ]
-    add_table(slide, 6.75, 1.6, 6.05, 4.35, train_rows, col_widths=[2.1, 1.6, 1.6], font_size=12.5, row_height=0.45)
-    add_rect(slide, 6.75, 6.1, 6.05, 0.6, AMBER_LIGHT, rounded=True, radius=0.12)
-    add_text(slide, 6.9, 6.22, 5.8, 0.38, "Both runs fit under 2 GB VRAM and finished in ~2–3 minutes.", size=12.5, color=TEXT, bold=True)
-    set_notes(
-        slide,
-        "Training is intentionally simple and transparent. We log every step, evaluate regularly, and save the best validation checkpoint. "
-        "The whole experiment is tiny by modern standards: about 2.1M training tokens and 2,000–3,000 optimizer steps. "
-        "Each run took roughly two to three minutes and stayed under 2 GB of GPU memory, so the expensive part of this project was data work and engineering, not compute.",
-    )
+    add_table(slide, 6.8, 1.5, 5.98, 4.25, train_rows, col_widths=[2.15, 1.55, 1.55], font_size=12.5, row_height=0.46)
+    add_rect(slide, 6.8, 6.0, 5.98, 0.5, AMBER_LIGHT, rounded=True, radius=0.12)
+    add_text(slide, 6.98, 6.09, 5.65, 0.34, "Both runs under 2 GB VRAM · 2.6–3.2 minutes on 8 GB NVIDIA GPU", size=12, color=TEXT, bold=True)
+    set_notes(slide, "For v2, both tiny models were retrained on the larger data mix. No length cap, tokenizer on 100% of training text, and 1,693 synthetic Q&A pairs in training. Training is still transparent and small: mini used 1,620 of 1,930 planned steps before early stopping, base used 1,500 of 2,580. Both fit under 2 GB VRAM and finish in under three and a half minutes.")
 
-    # ------------------------------------------------------------------ 9 Results
-    slide = base_slide(prs, "08 · Results", "Results: base edges out mini on held-out loss", 9)
-    add_stat_tile(slide, 0.55, 1.55, 2.9, 1.3, f"{ev_base['val']['perplexity']:.2f}", "best validation ppl (base)", accent=TEAL, value_size=30)
-    add_stat_tile(slide, 3.6, 1.55, 2.9, 1.3, f"{ev_base['test']['perplexity']:.2f}", "held-out test ppl (base)", accent=BLUE, value_size=30)
-    add_stat_tile(slide, 6.65, 1.55, 2.9, 1.3, f"{ev_mini['test']['perplexity']:.2f}", "held-out test ppl (mini)", accent=AMBER, value_size=30)
-    add_stat_tile(slide, 9.7, 1.55, 3.1, 1.3, f"{base['wall_time_sec']:.0f} s", "training time (base, 8 GB NVIDIA GPU)", accent=TEAL, value_size=30)
-    result_rows = [
-        ["Metric", "mini", "base"],
-        ["Parameters", "5.34M", "7.87M"],
-        ["Best step", "1,160", "1,020"],
-        ["Val loss / ppl", f"{ev_mini['val']['loss']:.4f} / {ev_mini['val']['perplexity']:.2f}", f"{ev_base['val']['loss']:.4f} / {ev_base['val']['perplexity']:.2f}"],
-        ["Test loss / ppl", f"{ev_mini['test']['loss']:.4f} / {ev_mini['test']['perplexity']:.2f}", f"{ev_base['test']['loss']:.4f} / {ev_base['test']['perplexity']:.2f}"],
-        ["Train time", f"{mini['wall_time_sec']:.1f} s", f"{base['wall_time_sec']:.1f} s"],
-        ["Peak VRAM", f"{mini['peak_vram_mb']:.0f} MB", f"{base['peak_vram_mb']:.0f} MB"],
+    # 11 --------------------------------------------------------------- LLM v2 results
+    slide = base_slide(prs, "10 · Tiny LLM v2 results", "Tiny LLM v2: real-section metrics and unseen-card Q&A", 11)
+    add_stat_tile(slide, 0.55, 1.5, 2.95, 1.25, f"{ev_mini['test']['perplexity']:.2f}", "mini real test ppl (best)", accent=TEAL, value_size=29)
+    add_stat_tile(slide, 3.67, 1.5, 2.95, 1.25, f"{ev_base['test']['perplexity']:.2f}", "base real test ppl", accent=BLUE, value_size=29)
+    add_stat_tile(slide, 6.79, 1.5, 2.95, 1.25, f"{syn_base['perplexity']:.2f}", "base unseen-card syn ppl", accent=AMBER, value_size=29)
+    add_stat_tile(slide, 9.91, 1.5, 2.87, 1.25, f"{syn_mini['perplexity']:.2f}", "mini unseen-card syn ppl", accent=RED, value_size=29)
+    res_rows = [
+        ["Metric", "mini v2", "base v2", "v1 reference (mini / base)"],
+        ["Val loss / ppl", f"{ev_mini['val']['loss']:.4f} / {ev_mini['val']['perplexity']:.2f}", f"{ev_base['val']['loss']:.4f} / {ev_base['val']['perplexity']:.2f}", f"{v1_mini['val_loss']:.4f} / {v1_mini['val_ppl']:.2f} · {v1_base['val_loss']:.4f} / {v1_base['val_ppl']:.2f}"],
+        ["Real test loss / ppl", f"{ev_mini['test']['loss']:.4f} / {ev_mini['test']['perplexity']:.2f}", f"{ev_base['test']['loss']:.4f} / {ev_base['test']['perplexity']:.2f}", f"{v1_mini['test_loss']:.4f} / {v1_mini['test_ppl']:.2f} · {v1_base['test_loss']:.4f} / {v1_base['test_ppl']:.2f}"],
+        ["Synthetic unseen-card ppl", f"{syn_mini['perplexity']:.2f}", f"{syn_base['perplexity']:.2f}", "not evaluated in v1"],
     ]
-    add_table(slide, 0.55, 3.15, 5.8, 3.25, result_rows, col_widths=[1.7, 2.05, 2.05], font_size=12.5, row_height=0.43)
-    add_image_fit(slide, FIGURES / "model_comparison.png", 6.65, 3.08, 6.12, 3.5, border=True)
-    add_text(slide, 0.55, 6.55, 12.2, 0.3, "Test ppl is lower than val ppl because whole held-out section groups differ in topic mix. Metrics are assistant-token cross-entropy on unseen groups.", size=10.5, color=MUTED, italic=True)
-    set_notes(
-        slide,
-        "Both models learn: validation loss moves from about 7.7 at initialisation to roughly 3.0. "
-        "The wider 7.87M base model gets the better validation perplexity of 20.40 and test perplexity of 18.18; the mini model reaches 20.75 and 18.57. "
-        "Test perplexity is lower than validation because whole section groups were held out and the splits have different topic compositions. These numbers measure fit to this corpus, not SAP expertise.",
-    )
+    add_table(slide, 0.55, 3.08, 7.0, 2.25, res_rows, col_widths=[2.1, 1.45, 1.45, 2.4], font_size=11, row_height=0.52)
+    add_text(slide, 7.75, 3.1, 5.03, 2.45,
+             "Read carefully: v2 val/test are new and larger (2,861/358/358, giant tables included) plus synthetic Q&A in training — "
+             "v1 vs v2 perplexity is not apples-to-apples. Mini v2 leads on real sections; base v2 leads on unseen-card synthetic Q&A (40.72 vs 44.00) — "
+             "but both still pick wrong card topics on unseen cards. That is why the tiny LLM is experimental and retrieval is primary.",
+             size=12.2, color=TEXT)
+    add_rect(slide, 0.55, 5.75, 12.23, 0.85, AMBER_LIGHT, rounded=True, radius=0.08)
+    add_text(slide, 0.82, 5.86, 11.7, 0.65,
+             "Key interpretation: the tiny LLM remains a research artifact. Real held-out test ppl 20.18 (mini) / 20.51 (base) and unseen-card synthetic Q&A ppl 44.00 / 40.72 do not approach the reliability of cited retrieval.",
+             size=12.5, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    set_notes(slide, "Tiny LLM v2 results need careful framing. On the new harder real test split, mini is best at 20.18 perplexity, ahead of base at 20.51. On synthetic Q&A from four cards never seen in synthetic training, base is slightly better at 40.72 versus mini 44.00, but both make errors and frequently answer with the wrong card topic. v1 numbers came from a smaller, capped split and are shown only for reference. These results reinforce the design: the tiny LLM is a transparent engineering PoC, not the source of answers.")
 
-    # ------------------------------------------------------------------ 10 Curves
-    slide = base_slide(prs, "09 · Training dynamics", "Learning curves: fast initial drop, then overfitting", 10)
-    add_image_fit(slide, FIGURES / "training_curves.png", 0.55, 1.5, 12.23, 4.55, border=True)
-    add_card(slide, 0.55, 6.2, 3.95, 0.85, "", [], accent=TEAL)
-    add_text(slide, 0.82, 6.32, 3.55, 0.62, "Loss falls from ~7.7 to ~3.0 within the first few epochs", size=11.5, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    add_card(slide, 4.7, 6.2, 3.95, 0.85, "", [], accent=AMBER)
-    add_text(slide, 4.97, 6.32, 3.55, 0.62, "Training loss keeps dropping to ~1.6–2.0 while validation flattens → overfitting", size=11.5, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    add_card(slide, 8.85, 6.2, 3.93, 0.85, "", [], accent=BLUE)
-    add_text(slide, 9.12, 6.32, 3.5, 0.62, "Best checkpoints: base step 1,020 (epoch 6) · mini step 1,160 (epoch 10)", size=11.5, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    set_notes(
-        slide,
-        "The curves tell the story clearly. Both models improve rapidly in the first epoch or two, then validation loss flattens around 3.0 while training loss continues to fall. "
-        "That gap is overfitting: the dataset is small and the models start memorising. Base peaks around step 1,020 and early-stops at step 1,110; mini peaks at step 1,160.",
-    )
+    # 12 --------------------------------------------------------------- Results overview
+    slide = base_slide(prs, "11 · Results overview", "Combined view: retrieval grounding vs from-scratch tiny LLM", 12)
+    add_image_fit(slide, FIGURES / "results_overview.png", 0.55, 1.42, 12.23, 4.75, border=True)
+    add_rect(slide, 0.55, 6.28, 3.95, 0.75, TEAL_LIGHT, rounded=True, radius=0.12)
+    add_text(slide, 0.8, 6.36, 3.55, 0.58, "Retrieval: 100% top-1, answer accuracy and OOS refusal (58 in-house cases)", size=11.2, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    add_rect(slide, 4.69, 6.28, 3.95, 0.75, BLUE_LIGHT, rounded=True, radius=0.12)
+    add_text(slide, 4.94, 6.36, 3.55, 0.58, "Real test ppl: mini 20.18 · base 20.51 — new larger split; v1 not comparable", size=11.2, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    add_rect(slide, 8.83, 6.28, 3.95, 0.75, AMBER_LIGHT, rounded=True, radius=0.12)
+    add_text(slide, 9.08, 6.36, 3.55, 0.58, "Unseen-card synthetic Q&A ppl: base 40.72 · mini 44.00 — wrong-topic answers remain", size=11.2, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    set_notes(slide, "This single chart summarizes the combined story. Panel 1 compares v1 and v2 on real held-out sections; v2 uses a larger, harder split and adds synthetic training, so the numbers are not directly comparable. Panel 2 shows v2 tiny models fail to generalize to synthetic Q&A from four unseen cards. Panel 3 shows the retrieval-grounded helper at 100 percent on the in-house 58-case suite. Correctness lives in the retrieval path.")
 
-    # ------------------------------------------------------------------ 11 Qualitative
-    slide = base_slide(prs, "10 · Qualitative check", "What the model actually says", 11)
-    add_image_fit(slide, FIGURES / "demo_full.png", 0.55, 1.42, 4.1, 5.6, border=True)
-    add_text(slide, 5.0, 1.5, 7.8, 0.4, "It produces SAP-shaped text — not trustworthy SAP advice", size=18, color=NAVY, bold=True)
-    add_card(slide, 5.0, 2.05, 3.75, 2.25, "What works", [
-        "Learns the chat template and headings",
-        "Uses SAP vocabulary and list/procedure structure",
-        "Some HANA prompts produce plausible-looking steps",
-    ], accent=TEAL, body_size=12.5, title_size=16)
-    add_card(slide, 8.95, 2.05, 3.83, 2.25, "What fails", [
-        "Blends HANA with BTP/Cloud guidance",
-        "Repeats phrases; tables/steps can break",
-        "Screenshot cites SAP Note 21592 — unverified / likely wrong",
-    ], accent=RED, body_size=12.5, title_size=16)
-    add_rect(slide, 5.0, 4.55, 7.78, 2.35, NAVY, rounded=True, radius=0.06)
-    add_text(slide, 5.28, 4.75, 7.2, 0.4, "Other prompt examples we inspected", size=16, color=AMBER, bold=True)
-    add_bullets(slide, 5.28, 5.2, 7.25, 1.55, [
-        "“Explain Memory Leaks…” (mini) → repeated default-value lines",
-        "“High memory usage in SAP HANA?” (base) → Cloud Foundry setup steps",
-        "“Handle HANA System Replication?” (mini) → HANA-style steps, wrong note ID",
-        "Unseen or generic questions get generic, sometimes irrelevant text",
-    ], size=12, color=WHITE, accent=AMBER, space_after=4)
-    set_notes(
-        slide,
-        "This is the honest qualitative picture. The model clearly learned the format of SAP guide answers: headings, procedures and SAP terminology. "
-        "On the HANA System Replication prompt in the screenshot, mini produced a plausible-looking procedure — but also a fabricated or wrong SAP Note 21592. "
-        "Other prompts show topic blending with BTP/Cloud, repetition and loss of coherence. That is expected at this scale and data quality, and it is why the deliverable is framed as a pipeline proof of concept.",
-    )
+    # 13 --------------------------------------------------------------- Training curves
+    slide = base_slide(prs, "12 · Training dynamics", "Learning curves v2: fast drop, then validation plateau", 13)
+    add_image_fit(slide, FIGURES / "training_curves.png", 0.55, 1.45, 12.23, 4.65, border=True)
+    add_card(slide, 0.55, 6.22, 3.95, 0.8, "", [], accent=TEAL)
+    add_text(slide, 0.82, 6.33, 3.55, 0.58, "Loss falls from ~7.7 to ~3.1 within the first epochs; best mini step 1,380", size=11.3, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    add_card(slide, 4.7, 6.22, 3.95, 0.8, "", [], accent=AMBER)
+    add_text(slide, 4.97, 6.33, 3.55, 0.58, "Train loss reaches ~1.4–2.0 while validation flattens → overfitting persists", size=11.3, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    add_card(slide, 8.85, 6.22, 3.93, 0.8, "", [], accent=BLUE)
+    add_text(slide, 9.12, 6.33, 3.5, 0.58, "Early stopping: mini 1,620 steps · base 1,500 steps; best base step 1,300", size=11.3, color=TEXT, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    set_notes(slide, "The v2 curves show the same pattern as v1 but on a larger, less comparable validation set: rapid improvement then a plateau around 3.1 while training loss keeps falling. mini peaks at step 1,380 and early-stops at 1,620; base peaks at 1,300 and stops at 1,500. More data and synthetic Q&A helped format learning, but the models remain small and the real corpus is noisy.")
 
-    # ------------------------------------------------------------------ 12 Demo
-    slide = base_slide(prs, "11 · Local demo", "The local demo: Gradio chat on 127.0.0.1:7860", 12)
-    add_image_fit(slide, FIGURES / "demo_screenshot.png", 0.55, 1.45, 5.55, 5.35, border=True)
-    add_bullets(slide, 6.5, 1.6, 6.28, 3.3, [
-        "Single-turn question box + example-prompt dropdown",
-        "Model selector: mini (5.34M) or base (7.87M)",
-        "Decoding controls: temperature, top-p, top-k, max new tokens, seed",
-        "KV-cache sampling with special-token suppression and stop at <|end|>",
-        "Answer card shows checkpoint, step, val loss and parameter count",
-        "Persistent disclaimer: proof of concept only; verify everything",
-    ], size=14, space_after=8)
-    add_rect(slide, 6.5, 5.12, 6.28, 0.78, NAVY, rounded=True, radius=0.1)
-    add_text(slide, 6.72, 5.27, 5.9, 0.5, ".venv\\Scripts\\python.exe app.py --port 7860", size=15, color=WHITE, bold=True, font="Consolas", anchor=MSO_ANCHOR.MIDDLE)
-    add_text(slide, 6.5, 6.08, 6.28, 0.7, "Runs locally on GPU or CPU. Raw data and checkpoints are absent from Git; the public Hugging Face demo was intentionally deferred until a clean corpus is used.", size=11.5, color=MUTED, italic=True)
-    set_notes(
-        slide,
-        "The demo is a local Gradio app. It is intentionally simple: choose a model, type a question or pick an example, adjust decoding, and generate. "
-        "Everything runs on a local GPU. We did not publish it publicly because the training corpus contains SAP-derived text and contact data, and the dataset provenance is unresolved. "
-        "A local demo is enough to prove the point.",
-    )
+    # 14 --------------------------------------------------------------- Combined demo
+    slide = base_slide(prs, "13 · Combined demo", "Layout A: cited grounded answer first, tiny LLM clearly separate", 14)
+    add_image_fit(slide, FIGURES / "demo_screenshot.png", 0.55, 1.45, 5.45, 5.4, border=True)
+    add_image_fit(slide, FIGURES / "demo_sources.png", 6.25, 1.45, 2.95, 5.4, border=True)
+    add_text(slide, 9.45, 1.5, 3.33, 0.5, "What the user sees", size=17, color=NAVY, bold=True)
+    add_bullets(slide, 9.45, 2.0, 3.33, 3.3, [
+        "Question + example dropdown → Get grounded answer",
+        "Answer card: KB-13 Background job cancelled in SM37 · High confidence · [KB-13]",
+        "Checks: SM37 job/spool log, ST22/SM21, variant/user/file/RFC/DB, locks",
+        "Status: deterministic, no LLM facts · 26 cards + 3,577 dataset sections",
+        "Retrieved sources panel with scores, coverage, top checks",
+        "Separate accordion for experimental mini/base v2 note",
+    ], size=11.2, space_after=5)
+    add_rect(slide, 9.45, 5.5, 3.33, 1.3, NAVY, rounded=True, radius=0.08)
+    add_text(slide, 9.62, 5.6, 3.0, 0.3, "Run locally", size=12.5, color=AMBER, bold=True)
+    add_text(slide, 9.62, 5.92, 3.0, 0.75, ".venv\\Scripts\\python.exe app.py --port 7860", size=12, color=WHITE, bold=True, font="Consolas")
+    add_text(slide, 0.55, 6.9, 5.6, 0.25, "Verified in browser: example dropdown → KB-13 answer; tiny panel generated separately.", size=9.5, color=MUTED, italic=True)
+    set_notes(slide, "This is layout A in the running local demo. The user asks a question, the primary answer is the cited KB-13 card with checks, next steps, cautions and sources. The sources panel shows scores and coverage. The from-scratch tiny LLM is in a separate accordion and is clearly marked unverified. We tested both paths in the browser; the tiny model generated separately and its output is never mixed into the grounded answer.")
 
-    # ------------------------------------------------------------------ 13 Limitations & lessons
-    slide = base_slide(prs, "12 · Reflection", "Limitations and lessons learned", 13)
-    add_card(slide, 0.55, 1.55, 5.95, 5.0, "Limitations", [
-        "Mixed, noisy corpus; only ~230 kept rows from the actual HANA troubleshooting guide",
-        "2.1M training tokens and 5–8M parameters limit fluency and generalisation",
-        "Overfitting: train loss ~1.6–2.0 vs validation ~3.0",
-        "No retrieval, SAP Note lookup or fact verification; single-turn 1,024-token context",
-        "Dataset provenance and PII concerns → no raw data, weights or public demo release",
-        "Perplexity on held-out sections is not a measure of SAP expertise",
-    ], accent=RED, body_size=14, title_size=19)
-    add_card(slide, 6.78, 1.55, 6.0, 5.0, "Lessons learned", [
-        "Data quality dominated everything else; more model tuning would not fix topic mixing",
-        "A full from-scratch LLM pipeline is very feasible on an 8 GB GPU for small models",
-        "BPE from scratch is fast (~5 s) and compact when implemented with pair counts + an inverted index",
-        "Legal/PII review and strict train/validation/test isolation are part of ML engineering",
-        "Benchmark and small-batch sanity tests before long runs; 1–3 h budget was far more than needed",
-        "A clear scope and honest disclaimers make a small PoC credible",
-    ], accent=TEAL, body_size=14, title_size=19)
-    set_notes(
-        slide,
-        "The biggest technical lesson is that data quality dominated model size. A larger model trained on the same mixed corpus would still mix topics. "
-        "The biggest positive lesson is feasibility: on an 8 GB GPU, training a small Transformer from scratch takes minutes and under 2 GB of VRAM. "
-        "We also treated privacy and provenance as engineering requirements, not afterthoughts.",
-    )
+    # 15 --------------------------------------------------------------- Qualitative comparison
+    slide = base_slide(prs, "14 · Qualitative check", "Same question, two very different answer paths", 15)
+    add_card(slide, 0.55, 1.5, 5.95, 4.95, "Grounded answer (primary) — [KB-13]", [
+        "Deterministic, cited, actionable",
+        "Likely causes: program/dump, variant/input, authorization, DB/lock/resource, output/spool",
+        "First checks: SM37 job log + spool → ST22/SM21 → job definition → file/RFC/DB checks → other jobs/DB issues",
+        "Next: fix cause; reschedule/release; verify partial data before rerun",
+        "Cautions: no blind rerun of mass jobs; no SAP_ALL shortcut",
+        "Outcome for the Basis expert: a structured checklist that can be checked against the system",
+    ], accent=TEAL, body_size=13.2, title_size=16)
+    add_card(slide, 6.75, 1.5, 6.03, 4.95, "Experimental tiny-LLM note (not used above)", [
+        "For the same SM37 question, mini v2 generated a mostly structured answer, but it described the 'job stays scheduled' card — the wrong cause family",
+        "On 4 unseen synthetic cards, answers frequently pick the wrong card topic (e.g. spool question → 'database connect' / 'work processes waiting')",
+        "Synthetic unseen-card perplexity 44.00 (mini) / 40.72 (base)",
+        "Still valuable: proves training pipeline, Q&A format learning, tokenizer/model code",
+        "Never allowed to modify or replace the grounded answer",
+    ], accent=AMBER, body_size=13, title_size=16)
+    add_rect(slide, 0.55, 6.6, 12.23, 0.42, NAVY, rounded=True, radius=0.12)
+    add_text(slide, 0.8, 6.67, 11.8, 0.3, "Design decision: correctness comes from retrieval + curated sources; the tiny LLM stays as an honest, visible engineering PoC.", size=12, color=WHITE, bold=True)
+    set_notes(slide, "This slide makes the value of separation concrete. The grounded path gives the Basis expert a cited checklist from KB-13. The tiny LLM, given the same SM37 question, produced a structured answer about a different card — job stays scheduled instead of job cancelled. On unseen cards the mismatch is even clearer. Keeping the tiny LLM visible but separate preserves the from-scratch engineering achievement without letting it mislead users.")
 
-    # ------------------------------------------------------------------ 14 Engineering
-    slide = base_slide(prs, "13 · Engineering", "Reproducibility: repo, tests and CI", 14)
+    # 16 --------------------------------------------------------------- Why Option 1 vs Option 2 later
+    slide = base_slide(prs, "15 · Roadmap choice", "Why retrieval + tiny LLM now, and what comes later", 16)
+    add_card(slide, 0.55, 1.5, 6.0, 4.85, "Now — Option 1 (implemented)", [
+        "Retrieval-grounded helper with original curated KB + local dataset excerpts",
+        "Deterministic cited answers, no guessing, sources panel",
+        "Full-data + 2,000 synthetic Q&A retrain of both tiny LLMs (v2)",
+        "Layout A: experimental tiny-LLM panel separate",
+        "All local, reproducible, tested, documented, MIT for code/KB/synthetic data",
+        "Honest limits: 26 cards, generic guidance, dataset provenance unresolved",
+    ], accent=TEAL, body_size=13)
+    add_card(slide, 6.8, 1.5, 5.98, 4.85, "Later — Option 2 (planned, not started)", [
+        "Practical local assistant using a small pre-trained open model + RAG over a clean, licensed Basis corpus",
+        "Keep the from-scratch v2 PoC as a separate track/artifact",
+        "Best next improvements for current helper: expert-reviewed cards (more scenarios), richer retrieval evaluation with real Basis questions, curated knowledge ingestion with citations",
+        "Guardrailed LLM rephrasing only with automatic extractive fallback",
+        "Requires clean, lawful data and your expert review",
+    ], accent=BLUE, body_size=13)
+    add_rect(slide, 0.55, 6.55, 12.23, 0.45, AMBER_LIGHT, rounded=True, radius=0.12)
+    add_text(slide, 0.8, 6.63, 11.8, 0.3, "The bottleneck is data, not compute: 8 GB NVIDIA GPU trains these tiny models in ~3 minutes; trustworthy coverage needs expert-curated knowledge.", size=11.5, color=TEXT, bold=True)
+    set_notes(slide, "The user chose Option 1 now and deferred Option 2. Option 1 is fully implemented: grounded helper, full-data retrain, synthetic data, layout A. Option 2 — a more capable pre-trained local model with RAG over a clean Basis corpus — stays on the roadmap. The most valuable immediate improvement is expanding and expert-reviewing the curated knowledge base, because 26 cards cannot cover the full Basis landscape.")
+
+    # 17 --------------------------------------------------------------- Limitations
+    slide = base_slide(prs, "16 · Limitations", "Limitations and lessons learned", 17)
+    add_card(slide, 0.55, 1.5, 6.0, 4.95, "Limitations", [
+        "Curated KB: 26 cards, original generic guidance — broad Basis coverage is limited",
+        "52/52 retrieval result is an in-house suite tuned alongside the KB, not an external benchmark",
+        "Local HF dataset is mixed/noisy with unresolved provenance; kept local only",
+        "Tiny LLM v2: real test ppl ~20–23; unseen-card synthetic ppl ~41–44 and wrong-topic answers",
+        "Synthetic data derived only from 26 cards teaches style/format, not new knowledge",
+        "External synthetic generation relies on free/zero-cost model quotas (beam-contributor is time/region limited)",
+        "No live SAP access, SAP Note verification, ticket context or multi-turn memory",
+    ], accent=RED, body_size=12.5)
+    add_card(slide, 6.78, 1.5, 6.0, 4.95, "Lessons learned", [
+        "Data quality and task design dominated model size; v1's metric drop did not mean useful answers",
+        "For trust, separate 'retrieve and cite' from 'generate': deterministic grounded composition beats a tiny LLM for facts",
+        "Full-data + synthetic retrain is cheap on 8 GB NVIDIA GPU and still valuable as an engineering artifact",
+        "Synthetic Q&A generation works well when strictly sourced from curated cards and validated",
+        "Expert feedback (the user is a Basis expert) was the most valuable evaluation signal",
+        "Always show sources, confidence and when you don't know",
+    ], accent=TEAL, body_size=12.5)
+    set_notes(slide, "The limitations are clear and documented. The curated KB is small and generic; retrieval evaluation is in-house. The local dataset remains noisy and legally unresolved. The tiny LLM still fails on unseen synthetic cards. The lessons are equally clear: separate trustworthy retrieval from generation, validate synthetic data strictly, and use domain-expert feedback as the primary quality signal.")
+
+    # 18 --------------------------------------------------------------- Engineering
+    slide = base_slide(prs, "17 · Engineering", "Reproducibility: repo, tests, CI and git history", 18)
     repo_lines = [
-        "app.py                 local Gradio demo",
-        "configs/               mini.yaml, base.yaml",
-        "data/ · checkpoints/   local only (gitignored)",
-        "reports/               metrics · plots · screenshots",
-        "docs/                  architecture · cards · runbook",
-        "slides/                outline · build_deck.py · PPTX",
-        "scripts/               prepare_data · tokenizer · report",
-        "src/basisllm/          tokenizer · model · train · demo",
-        "tests/                 11 fast CPU tests",
-        ".github/workflows/     ruff + pytest on CPU PyTorch",
+        "app.py                 Layout A demo: grounded + tiny LLM panel",
+        "knowledge/             basis_kb.yaml · retrieval_eval.yaml · synthetic/",
+        "configs/               mini.yaml, base.yaml (data/training, v2)",
+        "reports/               v2 metrics · figures · v1 archive",
+        "docs/                  architecture · cards · eval · runbook · log",
+        "slides/                outline · build_deck.py · this PPTX",
+        "scripts/               prepare_data · training_v2 · tokenizer · synthetic · eval",
+        "src/basisllm/          retrieval · tokenizer · model · train · generate",
+        "tests/                 17 CPU tests (retrieval, synthetic, tokenizer, model)",
+        ".github/workflows/     ruff + pytest on CPU PyTorch (passing)",
     ]
-    add_rect(slide, 0.55, 1.55, 6.55, 4.9, NAVY, rounded=True, radius=0.04)
-    add_text(slide, 0.82, 1.72, 6.0, 0.3, "Repository layout", size=14, color=RGBColor(0x5E, 0xEA, 0xD4), bold=True)
-    y = 2.18
+    add_rect(slide, 0.55, 1.5, 6.7, 4.95, NAVY, rounded=True, radius=0.04)
+    add_text(slide, 0.82, 1.65, 6.1, 0.3, "Repository layout", size=14, color=RGBColor(0x5E, 0xEA, 0xD4), bold=True)
+    y = 2.08
     for line in repo_lines:
-        add_text(slide, 0.82, y, 6.05, 0.3, line, size=11.5, color=WHITE, font="Consolas")
-        y += 0.39
-    add_text(slide, 0.55, 6.6, 6.55, 0.3, "Code: MIT · data/weights not redistributed · dataset not covered by MIT", size=10.5, color=MUTED, italic=True)
-    add_card(slide, 7.35, 1.55, 5.43, 2.3, "Quality gates", [
-        "11 pytest tests: BPE round-trip, causality, KV-cache parity, packed masks, splits, prompts",
-        "ruff clean; GitHub Actions runs CPU tests without dataset or GPU",
-        "scripts/check_env.py verifies CUDA + bf16 before training",
-    ], accent=BLUE, body_size=12.5, title_size=16)
-    add_card(slide, 7.35, 4.05, 5.43, 2.4, "Committed evidence", [
-        "reports/summary.json + training/eval JSONs · 3 figures + 2 demo screenshots",
-        "docs: data card, model card, evaluation, architecture, setup, runbook, process log",
-        "slides/SAP_Basis_Mini_GPT_PoC.pptx built by slides/build_deck.py",
-    ], accent=TEAL, body_size=12.5, title_size=16)
-    add_text(slide, 7.35, 6.55, 5.45, 0.3, REPO_URL, size=10.5, color=BLUE, italic=True)
-    set_notes(
-        slide,
-        "The repository is deliberately organised so someone can reproduce the proof of concept: data preparation, tokenizer, training, evaluation and demo are separate commands. "
-        "Raw data and checkpoints are gitignored. Tests use synthetic toy data and run on CPU, so CI is fast and does not need the dataset or a GPU. "
-        "Reports, plots, docs and the deck are generated from actual run outputs.",
-    )
+        add_text(slide, 0.82, y, 6.2, 0.3, line, size=11, color=WHITE, font="Consolas")
+        y += 0.4
+    add_card(slide, 7.5, 1.5, 5.28, 2.35, "Quality gates", [
+        "17 pytest tests: BPE, causality/KV-cache parity, packed data, KB schema/no notes, retrieval ranking/fallback, synthetic holdout isolation",
+        "ruff clean; GitHub Actions CI on CPU PyTorch",
+        "check_env verifies CUDA + bf16 before training",
+    ], accent=BLUE, body_size=12.2, title_size=16)
+    add_card(slide, 7.5, 4.05, 5.28, 2.4, "Committed evidence", [
+        "reports/summary.json, retrieval_eval.json, training/eval/synth-eval JSONs, training_data_v2.json",
+        "4 charts + 2 v2 demo screenshots; v1 archive in reports/v1/",
+        "7 docs + 18-slide deck built by slides/build_deck.py",
+    ], accent=TEAL, body_size=12.2, title_size=16)
+    add_text(slide, 7.5, 6.58, 5.3, 0.3, REPO_URL, size=10.5, color=BLUE, italic=True)
+    set_notes(slide, "The repo keeps everything reproducible: curated KB and synthetic data are committed and MIT; raw data and checkpoints stay local. scripts generate data, train, evaluate and build reports. Tests cover the new retrieval and synthetic layers as well as the original tokenizer and model. CI passes on CPU, and v1 artifacts are preserved alongside v2 for comparison.")
 
-    # ------------------------------------------------------------------ 15 Next steps
-    slide = base_slide(prs, "14 · Wrap-up", "From proof of concept to something useful", 15)
+    # 19 --------------------------------------------------------------- Wrap-up
+    slide = base_slide(prs, "18 · Wrap-up", "What we delivered and what comes next", 19)
     steps = [
-        ("1", "Own the data", "Replace the mixed corpus with a clean, licensed set of SAP Basis troubleshooting sections; keep PII out by design."),
-        ("2", "Add retrieval", "Pair the tiny model with curated knowledge cards and citations so facts come from vetted sources, not weights."),
-        ("3", "Scale carefully", "Increase model/data size only after corpus quality is fixed; re-run group-aware held-out evaluation."),
-        ("4", "Evaluate like a product", "Domain rubric, adversarial prompts, failure taxonomy and human review before any public or operational use."),
+        ("1", "Use the grounded helper", "Ask Basis questions with tcodes/error text; read the cited checks and sources; report gaps as new KB card candidates."),
+        ("2", "Review curated cards", "As a Basis expert, correct or extend the 26 cards and suggest new scenarios; expand the evaluation set with real questions."),
+        ("3", "Grow synthetic data from approved cards", "Only after expert review, regenerate/expand Q&A with zero-cost OpenCode Go models; keep holdout cards isolated."),
+        ("4", "Plan Option 2 later", "A pre-trained local model + RAG over a clean, licensed Basis corpus, with the from-scratch v2 PoC preserved separately."),
     ]
-    y = 1.6
+    y = 1.55
     for num, title, body in steps:
-        add_rect(slide, 0.55, y, 0.62, 0.86, TEAL if num in {"1", "3"} else BLUE, rounded=True, radius=0.15)
+        add_rect(slide, 0.55, y, 0.62, 0.85, TEAL if num in {"1", "3"} else BLUE, rounded=True, radius=0.15)
         add_text(slide, 0.55, y + 0.17, 0.62, 0.5, num, size=24, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
-        add_text(slide, 1.38, y + 0.02, 6.9, 0.35, title, size=17, color=NAVY, bold=True)
-        add_text(slide, 1.38, y + 0.4, 6.95, 0.5, body, size=12.5, color=TEXT)
+        add_text(slide, 1.38, y + 0.02, 7.0, 0.35, title, size=17, color=NAVY, bold=True)
+        add_text(slide, 1.38, y + 0.4, 7.0, 0.5, body, size=12, color=TEXT)
         y += 1.05
-    add_rect(slide, 8.65, 1.6, 4.13, 4.05, NAVY, rounded=True, radius=0.06)
-    add_text(slide, 8.95, 1.85, 3.55, 0.5, "Bottom line", size=20, color=AMBER, bold=True)
-    add_text(slide, 8.95, 2.45, 3.55, 2.1, "A small LLM — tokenizer, Transformer, training loop, sampler and demo — can be built from scratch on a single GPU in an afternoon.", size=15, color=WHITE, bold=True)
-    add_text(slide, 8.95, 4.5, 3.55, 0.9, "The bottleneck is not compute. It is clean, well-scoped, lawfully usable data.", size=13.5, color=RGBColor(0xCB, 0xD5, 0xE1))
+    add_rect(slide, 8.7, 1.55, 4.08, 4.05, NAVY, rounded=True, radius=0.06)
+    add_text(slide, 9.0, 1.8, 3.5, 0.45, "Bottom line", size=20, color=AMBER, bold=True)
+    add_text(slide, 9.0, 2.35, 3.5, 2.0,
+             "A tiny LLM from scratch runs on a single GPU in minutes — but trustworthy Basis answers come from cited retrieval over curated knowledge, not from 5–8M parameters.",
+             size=14, color=WHITE, bold=True)
+    add_text(slide, 9.0, 4.45, 3.5, 0.95, "v2 = 26 curated cards + 3,577 local sections + 2,000 synthetic Q&A + retrained mini/base + Layout A demo.", size=12, color=RGBColor(0xCB, 0xD5, 0xE1))
     add_rect(slide, 0.55, 6.05, 12.23, 0.8, TEAL_LIGHT, rounded=True, radius=0.1)
-    add_text(slide, 0.85, 6.2, 11.6, 0.5, "Thank you  ·  Questions?  ·  Docs: README · docs/ · slides/  ·  Local demo: python app.py", size=15, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
-    set_notes(
-        slide,
-        "To turn this proof of concept into something genuinely useful, the first step is a clean, well-scoped, lawfully usable SAP Basis corpus. "
-        "Then add retrieval with citations, scale the model only after data quality is fixed, and evaluate against a real domain rubric. "
-        "The bottom line: one GPU is more than capable of training a small LLM from scratch; the hard part is the data.",
-    )
+    add_text(slide, 0.85, 6.2, 11.6, 0.5, "Thank you · Questions? · Docs: README · docs/ · slides/ · Demo: python app.py · Repository: " + REPO_URL.replace("https://", ""), size=13, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
+    set_notes(slide, "To close: use the grounded helper and tell us where the knowledge base is missing or wrong. As a Basis expert, reviewing and extending cards is the highest-value next step. Synthetic data should grow only from approved cards, with holdouts isolated. Option 2 — a stronger local pre-trained model with RAG over a clean licensed corpus — stays on the roadmap, with the from-scratch v2 PoC preserved separately.")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     prs.save(OUT)
