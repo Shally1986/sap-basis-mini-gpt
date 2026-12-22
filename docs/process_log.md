@@ -149,4 +149,12 @@ Date: 2026-12-22 · Hardware: single 8 GB NVIDIA GPU
 - Fixed two small code issues found while building: `train.py` SameFileError when tokenizer already in out_dir (now skip copy when same path); `evaluate.py` sample source falls back to requested split if no `test.jsonl` (clean data has only val).
 - Added chat harness `src/basisllm/chat_cli.py` (`--question` single-shot or interactive loop). Default temperature tuned to **0.3** after observing that 0.6 can drift from “job cancelled” to neighbouring “job stays scheduled”; 0.0–0.4 returns the correct cancellation checks. SM59 prompt produced a coherent RFC checklist.
 - Tests added: `tests/test_clean_model.py` (checksum/load/param count/CPU generation), clean model README with usage/template/limitations. Clean model + tokenizer committed (`.gitignore` exception `!models/clean_mini/best.pt`), plus GitHub Release `v0.3.0` assets.
-- README/docs/deck updated with live Space link, clean model download/harness, tests count 20, CI lint includes `spaces/hf_space`. Repo change and CI run recorded in the final commit.
+- README/docs/deck updated with live Space link, clean model download/harness, tests count 20, CI lint includes `spaces/hf_space`.
+- Published commits pushed to `main`:
+  1. `1618e9f` feat: add public-safe static Hugging Face Space and deployment checks
+  2. `ab0585a` feat: add clean public synthetic-only chat model and CLI harness
+  3. `a20144b` docs: document public Space, clean chat model, and update deck
+- GitHub Actions CI run **51056945955** passed in **64 s** (20 tests including clean-model CPU load/generation and Node JS parity for the static Space; lint + ruff).
+- GitHub Release **v0.3.0** created: https://github.com/Shally1986/sap-basis-mini-gpt/releases/tag/v0.3.0 with assets `best.pt` (23,493,304 bytes; SHA-256 digest matches `cec71ebb…`) and `tokenizer.json` (58,901 bytes).
+- Live static Space verified: https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo · direct https://shally1986-sap-basis-mini-gpt-demo.static.hf.space (RUNNING; SM37 example → KB-13 + sources; 26 curated cards, public-safe browser mode).
+- A follow-up docs commit records these publication, Release and CI details.

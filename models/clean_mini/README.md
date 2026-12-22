@@ -73,7 +73,7 @@ If you wire it into another harness, keep this template and use `build_prompt(qu
 ## Download
 
 - Cloned repository: `models/clean_mini/best.pt` and `tokenizer.json` are already included.
-- GitHub Release **v0.3.0**: assets `best.pt` and `tokenizer.json` (see the repository Releases page).
+- [GitHub Release **v0.3.0**](https://github.com/Shally1986/sap-basis-mini-gpt/releases/tag/v0.3.0): assets `best.pt` and `tokenizer.json`.
 - Direct raw download: `https://github.com/Shally1986/sap-basis-mini-gpt/raw/main/models/clean_mini/best.pt` and `.../tokenizer.json` (keep them in the same folder).
 
 ## Limitations (read before using)

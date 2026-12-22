@@ -17,7 +17,7 @@
 | Artifact | Link / path | What it is |
 |---|---|---|
 | **Static Hugging Face Space** | https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo · direct: https://shally1986-sap-basis-mini-gpt-demo.static.hf.space | Friend-ready, browser-only grounded helper (26 curated cards, JS BM25, cited answers, sources, “No reliable match” fallback). No backend, no dataset excerpts, no LLM weights. Runs free on Static Spaces (Gradio Spaces now require PRO). |
-| **Clean public chat model** | `models/clean_mini/best.pt` + `tokenizer.json` · GitHub Release **v0.3.0** | 5.34M from-scratch chat model trained **only** on the MIT synthetic Q&A (no HF dataset, no v2 weights). Val loss 0.7563 / ppl 2.13. Downloadable from the repo/Release and usable with the chat harness below. |
+| **Clean public chat model** | `models/clean_mini/best.pt` + `tokenizer.json` · [GitHub Release **v0.3.0**](https://github.com/Shally1986/sap-basis-mini-gpt/releases/tag/v0.3.0) | 5.34M from-scratch chat model trained **only** on the MIT synthetic Q&A (no HF dataset, no v2 weights). Val loss 0.7563 / ppl 2.13. Downloadable from the repo/Release and usable with the chat harness below. |
 | **Chat harness** | `python -m basisllm.chat_cli` | Single-shot or interactive chat with the clean model; defaults tailored to the tiny model (temperature 0.3). See [`models/clean_mini/README.md`](models/clean_mini/README.md). |
 | **Full local version** | this repository + local dataset/checkpoints | Layout A app (`app.py`), retrieval + local dataset excerpts, v2 mini/base experimental panel, reports, docs, deck. |
 

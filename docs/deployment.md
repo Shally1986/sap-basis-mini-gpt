@@ -64,7 +64,7 @@ Verification on the live Space: page loads at the static host, form submit retur
 - Trained **only** on the 2,000 MIT synthetic Q&A pairs (1,792 train / 208 val by card-stratified split), with a fresh BPE tokenizer trained on 2,033,852 clean chars.
 - 5.34M params, 6 layers × 256, context 1,024, vocab 2,048; best val loss 0.7563 / ppl 2.13 at step 570; 75.4 s on 8 GB NVIDIA GPU; peak VRAM 975.9 MB.
 - Model card: `models/clean_mini/README.md`. Training script: `scripts/train_clean_chat.py`. Reports: `reports/{training_clean_mini,eval_clean_mini,clean_model_data}.json`.
-- Distributed directly in the repository and as assets of GitHub Release **v0.3.0**.
+- Distributed directly in the repository and as assets of [GitHub Release **v0.3.0**](https://github.com/Shally1986/sap-basis-mini-gpt/releases/tag/v0.3.0) (`best.pt` 23,493,304 bytes + `tokenizer.json` 58,901 bytes; Release asset digest matches SHA-256 `cec71ebb…`).
 - The v2 dataset-trained checkpoints (`checkpoints/mini`, `checkpoints/base`, `checkpoints/v1`) are **not** published.
 
 ### Chat harness
