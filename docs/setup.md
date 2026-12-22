@@ -1,0 +1,95 @@
+# Setup and Environment
+
+Everything project-specific lives under:
+
+```text
+<repository root>
+```
+
+## Machine snapshot
+
+| Component | Value |
+|---|---|
+| GPU | NVIDIA, 8 GB VRAM |
+| Project Python | CPython 3.12.15 (uv-managed, stored in `.python/`) |
+| PyTorch | 2.16.0+cu132 (CUDA 13.2 runtime bundled with the wheel) |
+| bf16 GPU check | Passed (`scripts/check_env.py`) |
+| Gradio | 6.34.0 |
+| python-pptx | 1.0.2 |
+| pandas / pyarrow | 3.1.2 / 27.0.0 |
+| GitHub CLI | 2.108.0 (installed with winget) |
+
+No CUDA toolkit, WSL or Docker was needed: the PyTorch CUDA wheel bundles the GPU runtime libraries.
+
+## Workspace-local layout
+
+```text
+LLM/
+├── .venv/            project virtual environment (gitignored)
+├── .python/          uv-managed CPython 3.12 (gitignored)
+├── .cache/           uv / build caches kept inside workspace (gitignored)
+├── data/             downloaded raw + processed JSONL (gitignored)
+├── checkpoints/      tokenizer + best/latest .pt (gitignored)
+├── runs/             per-step metrics JSONL (gitignored)
+├── reports/          metrics, plots, screenshots (committed)
+├── docs/             documentation (committed)
+├── slides/           deck generator + final PPTX (committed)
+└── src/basisllm/     package source
+```
+
+## What was installed and how
+
+1. **GitHub CLI** (the only system-level install):
+
+   ```powershell
+   winget install --id GitHub.cli --source winget --accept-package-agreements --accept-source-agreements
+   ```
+
+   Existing terminals may need to be reopened before `gh` is on `PATH`.
+
+2. **Workspace-local Python 3.12 + venv** (no system Python changes):
+
+   ```powershell
+   $env:UV_PYTHON_INSTALL_DIR = "$PWD\.python"
+   $env:UV_CACHE_DIR = "$PWD\.cache\uv"
+   uv python install 3.12
+   uv venv --python 3.12 .venv
+   ```
+
+3. **PyTorch with CUDA** (auto-selected wheel backend):
+
+   ```powershell
+   $env:UV_CACHE_DIR = "$PWD\.cache\uv"
+   uv pip install torch --torch-backend=auto
+   ```
+
+   Result: `torch==2.16.0+cu132` with CUDA 13.2 wheels. The first download took a long time and had to be re-run; the second run reused the uv cache and succeeded.
+
+4. **Project package + dependencies**:
+
+   ```powershell
+   uv pip install -e ".[dev]"
+   ```
+
+5. **Verification**:
+
+   ```powershell
+   .venv\Scripts\python.exe scripts\check_env.py
+   .venv\Scripts\python.exe -m pytest -q
+   ```
+
+   `scripts/check_env.py` confirms `torch.cuda.is_available() == true`, GPU name, 8.0 GB VRAM, mathematical bf16 matrix multiply on CUDA, and free VRAM.
+
+## GitHub configuration
+
+- The repository uses a **repo-local** Git identity: `Shally1986 <136083751+Shally1986@users.noreply.github.com>`.
+- GitHub CLI commands were authenticated outside the repository; no token was printed, logged or committed.
+- Public repository: **https://github.com/Shally1986/sap-basis-mini-gpt**.
+- The public repository contains **code, docs and reports only**. `data/`, `checkpoints/`, `runs/`, `.venv/`, `.python/` and `.cache/` are ignored by `.gitignore`.
+
+## Notes and gotchas
+
+- Close other GPU-heavy apps before training if VRAM is tight. Training peaked under 2 GB allocated.
+- Use a new terminal for `gh` if the installer updated `PATH`.
+- Keep tokens/secrets out of the repo. Do not commit raw dataset files, cleaned data or checkpoints.
+- The Windows shell used for automation had quoting quirks with inline Python strings; scripts under `scripts/` are used instead of fragile one-liners.
