@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "kb_meta": {
+    "cards": 26,
+    "kb_license": "MIT",
+    "kb_version": 1
+  },
+  "target_total": 2000,
+  "total_generated": 2000,
+  "train_pairs": 1693,
+  "test_unseen_cards_pairs": 307,
+  "holdout_cards": [
+    "spool-printing-failure",
+    "transport-import-failure",
+    "hana-system-replication",
+    "authorization-failures"
+  ],
+  "seed": 1337,
+  "procedural_share_requested": 0.5,
+  "pairs_per_call": 12,
+  "models": [
+    "opencode-go/subq-savant-1.4-free",
+    "opencode-go/iceman-contributor-free",
+    "opencode-go/beam-contributor"
+  ],
+  "external_calls_planned": 130,
+  "external_calls_cached": 0,
+  "model_usage_raw_pairs": {
+    "opencode-go/iceman-contributor-free": 516,
+    "opencode-go/beam-contributor": 516,
+    "opencode-go/subq-savant-1.4-free": 528
+  },
+  "generator_counts": {
+    "procedural": 1012,
+    "opencode_free_model": 988
+  },
+  "external_split_by_model": {
+    "opencode-go/beam-contributor": 329,
+    "opencode-go/iceman-contributor-free": 323,
+    "opencode-go/subq-savant-1.4-free": 336,
+    "templates-v1": 1012
+  },
+  "validation_rejections": {
+    "external:question_off_topic": 10,
+    "external:meta_text": 2,
+    "external:duplicate_question": 3
+  },
+  "per_card": {
+    "system-down-logon": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "work-process-startup-failure": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "database-connect-failure": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "system-hang-performance": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "work-process-backlog": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "high-cpu-usage": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "memory-pressure-abap": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "memory-pressure-hana": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "database-performance-slow": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "locks-enqueue": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "abap-short-dumps": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "update-terminations": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "background-job-cancelled": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "background-job-not-running": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "spool-printing-failure": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "test_unseen_cards"
+    },
+    "transport-import-failure": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "test_unseen_cards"
+    },
+    "transport-release-export-failure": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "rfc-connection-failure": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "trfc-qrfc-queue-errors": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "idoc-processing-error": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "authorization-failures": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "test_unseen_cards"
+    },
+    "user-logon-problems": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "ssl-tls-errors": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "hana-sql-performance": {
+      "quota": 77,
+      "selected": 77,
+      "procedural": 39,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    },
+    "hana-system-replication": {
+      "quota": 76,
+      "selected": 76,
+      "procedural": 38,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "test_unseen_cards"
+    },
+    "collecting-evidence-for-sap-support": {
+      "quota": 76,
+      "selected": 76,
+      "procedural": 38,
+      "external": 38,
+      "external_target": 38,
+      "raw_external_pairs": 60,
+      "shortage_topped_up_procedurally": 0,
+      "split": "train"
+    }
+  },
+  "provenance": "All questions and answers are synthetic and derived only from the original MIT-licensed curated cards in knowledge/basis_kb.yaml. Procedural pairs use deterministic templates; external pairs were generated locally through OpenCode free models and validated against the source card (allowed tcodes only, no SAP Note numbers, content overlap, length). No SAP documentation or customer data was used to generate these pairs."
+}
