@@ -1,0 +1,945 @@
+version: 1
+name: BasisMini Curated SAP Basis Troubleshooting Knowledge Base
+license: MIT
+disclaimer: >-
+  Original, generic troubleshooting guidance written for this proof of concept.
+  It is not copied from SAP documentation and contains no SAP Note numbers.
+  Verify all actions against official SAP documentation, SAP Notes, your system
+  release/DB/OS and your change-control process. Not affiliated with SAP SE.
+cards:
+  - id: system-down-logon
+    title: SAP system unavailable or logon not possible
+    category: System availability and startup
+    summary: >-
+      Use when users cannot log on, an instance is down, or the system appears unavailable.
+      Separate a full system outage from a single-user, single-client or single-instance problem
+      before changing anything.
+    question_examples:
+      - Users cannot log on to SAP. How do I check whether the system is down?
+      - The SAP system is not reachable. What should I check first?
+      - Application server is not starting. What logs should I review?
+      - SM51 shows the instance missing after a reboot. What should I check?
+    keywords: [system down, cannot logon, logon not possible, instance down, dispatcher, startup, not reachable, connection refused, SM51, SM50, SM21, ST11, reboot, instance missing]
+    tcodes: [SM51, SM50, SM21, ST11, AL11, DBACOCKPIT]
+    likely_causes:
+      - Database or database service unavailable
+      - One or more application server instances stopped or failed to start
+      - Network, port, DNS or firewall issue between client and servers
+      - Operating system resource exhaustion such as filesystem, memory or process limits
+      - Recent kernel, profile, certificate or database change
+    checks:
+      - "Scope the outage: is it all users and clients, or one user, client, application server or interface? Is the database reachable?"
+      - "SM51 / SM50: check which instances and work processes are running and which are missing or restarting; review dispatcher status."
+      - "SM21: review the system log around the failure time for dispatcher, database, enqueue or kernel messages."
+      - "ST11 / work-directory logs: read dev_disp, dev_w0 and related traces for startup or crash errors via AL11 or the OS."
+      - "DBACOCKPIT / database tools: verify database availability, connectivity and recent alerts; involve the DBA for database-side errors."
+      - "OS: check filesystem space, memory and swap, process limits and system time; confirm no unplanned maintenance or restart occurred."
+    next_steps:
+      - "Resolve the identified root cause first: restore database connectivity, free OS resources, fix network or service configuration, or correct the profile or kernel issue."
+      - "Start missing instances using the standard start procedure for the platform; avoid repeated restart attempts before reading logs."
+      - "Verify with SM51 and SM50, a test logon and SM21; confirm batch and interface processing resumes."
+      - "Communicate impact and timeline; record the incident timeline and evidence."
+    cautions:
+      - "Do not restart a production system or database as a first diagnostic step. Collect logs and understand the failure first."
+      - "Coordinate any database, kernel or network change with the responsible DBA or platform team and the change process."
+    escalate_if:
+      - "Database or HANA is down or unresponsive, or startup fails repeatedly after basic checks."
+      - "Kernel crash, filesystem corruption, or an OS-level problem outside Basis scope."
+      - "A production outage requires vendor support. Collect traces and timestamps first."
+
+  - id: work-process-startup-failure
+    title: Dispatcher running but work processes fail or restart
+    category: System availability and startup
+    summary: >-
+      Use when an instance is reachable but work processes are stopped, restarting or fail during
+      startup. Read the first failing work-process trace rather than restarting the instance immediately.
+    question_examples:
+      - Work processes keep restarting after instance start. What should I check?
+      - SM50 shows stopped work processes. What is the cause?
+      - The dispatcher is up but dialog work processes are not starting.
+    keywords: [work process, stopped, restart, dispatcher, SM50, dev_w0, ST11, startup, instance, crash]
+    tcodes: [SM50, SM51, SM66, SM21, ST11, AL11]
+    likely_causes:
+      - Database connection failure from the instance to the database
+      - Missing or invalid shared memory or IPC resources after an unclean shutdown
+      - OS limits such as process limits, memory and swap, semaphores or a full filesystem
+      - Invalid profile parameter, missing executable or library, or permissions in the work directory
+      - Recent kernel patch or OS change
+    checks:
+      - "SM50 / SM51: identify which work-process types are affected (Dialog, Background, Update, Enqueue, Spool, ICM) and whether they restart immediately."
+      - "ST11 / AL11: read dev_w0 and dev_disp traces around the first failure and capture the exact error before any restart."
+      - "SM21: correlate database, enqueue or OS messages at the same timestamp."
+      - "OS: check filesystem usage and free space, memory and swap, process and resource limits, and required OS services."
+      - "DBACOCKPIT or database tools: confirm the instance can reach the database; check credentials or connect-string changes if any."
+      - "Review recent changes: kernel, profile parameters, certificates, hostname or IP changes, and OS patching."
+    next_steps:
+      - "Fix the specific cause from the trace: connection, permissions, space, resource limit or configuration."
+      - "If shared memory or IPC is inconsistent after a crash, follow the platform-specific cleanup and restart procedure with approval."
+      - "Start the instance normally and confirm all work-process types reach Running in SM50."
+      - "Verify a dialog logon and one background job; monitor SM21 for recurrence."
+    cautions:
+      - "Do not delete IPC or shared-memory segments or kill OS processes on a running production system without confirming they belong to the stopped instance."
+      - "Preserve copies of dev_w0 and dev_disp before starting if the problem may require SAP Support."
+    escalate_if:
+      - "Work processes fail identically after the documented recovery steps."
+      - "A kernel dump or OS-level hang occurs, or the database connection cannot be restored."
+
+  - id: database-connect-failure
+    title: Application server cannot connect to the database
+    category: Database connectivity
+    summary: >-
+      Use when the SAP system or an instance reports database connection errors. Confirm whether the
+      database is running, reachable and accepting the SAP schema connection before touching SAP
+      parameters or passwords.
+    question_examples:
+      - SAP cannot connect to the database. What should I check?
+      - Database connection error in dev_w0 or SM21. How do I troubleshoot?
+      - The database is up but the SAP instance still fails to connect.
+    keywords: [database connection, db connect, SQL error, ORA-, HANA, connection failed, DBACOCKPIT, dev_w0, connect string, db user]
+    tcodes: [DBACOCKPIT, SM21, ST11, AL11, SM51]
+    likely_causes:
+      - Database instance or service or listener is down or restarting
+      - Network, DNS, firewall or port problem between application server and database host
+      - Database schema user password changed or locked, or connect string changed
+      - Database resource limit such as connections, memory, tablespace or log area reached
+      - Recent DB or client library upgrade or configuration change
+    checks:
+      - "DBACOCKPIT or native database tools: confirm database availability, listener or service status and basic connectivity."
+      - "SM21 and ST11 / dev_w0: capture the exact database error code and timestamp; avoid copying passwords or connection strings into tickets or chat."
+      - "From the application server, verify network reachability and DNS resolution to the database host and port; check firewall or load-balancer changes."
+      - "DBA: check database alert log or traces, schema user status and password expiry, connection limits, and space or resource alerts."
+      - "Review recent changes: DB patching, password rotation, client library, host move or TLS settings."
+    next_steps:
+      - "Coordinate with the DBA to restore the database service, listener, connectivity or schema credentials."
+      - "If the SAP secure-store or connect string is wrong, correct it through the supported secure-store procedure with approval."
+      - "Verify connectivity from DBACOCKPIT and by starting or checking the instance; confirm SM21 is clean."
+      - "Test a logon and a background job before closing the incident."
+    cautions:
+      - "Never paste database passwords or full connection strings into chat, tickets or logs."
+      - "Do not repeatedly restart SAP instances while the database is unavailable. Capture the first error once and involve the DBA."
+    escalate_if:
+      - "Database is down, corrupt, out of memory or space, or not accepting connections."
+      - "Connectivity fails despite network checks. Involve network and database teams with timestamps and error codes."
+
+  - id: system-hang-performance
+    title: System appears hung or is slow for all users
+    category: Performance and workload
+    summary: >-
+      Use for system-wide slowness or apparent hangs. Decide whether the bottleneck is work processes,
+      database, locks, memory or OS resources, and collect evidence before considering a restart.
+    question_examples:
+      - SAP is hanging for all users. What do I check?
+      - The whole system is slow. How do I find the bottleneck?
+      - Users report timeouts and long response times. Where do I start?
+      - Everything is slow since this morning and no single user or report stands out.
+    keywords: [system hang, slow system, performance, timeout, all users, high response time, ST03N, ST06, SM66, DB time, bottleneck]
+    tcodes: [SM66, SM50, ST03N, STAD, ST06, SM12, SM13, SM21, DBACOCKPIT]
+    likely_causes:
+      - Database bottleneck such as slow SQL, locks, or memory, CPU or IO saturation
+      - Work processes occupied by long-running reports, jobs or RFC calls
+      - Enqueue or lock contention or an update backlog
+      - Application server CPU or memory pressure
+      - OS-level resource starvation or storage latency
+    checks:
+      - "Confirm scope and timing: all users or one server? When did it start, and what changed recently?"
+      - "SM66 for all instances and SM50: review work-process states, who or what occupies them, and long-running dialog steps or jobs."
+      - "ST03N / STAD: compare response-time components such as database time, wait time and CPU time for the affected period."
+      - "SM12: check lock waits. SM13: check failed or pending updates. SM37: check unusually heavy background jobs."
+      - "ST06: check OS CPU, memory, swap and I/O. DBACOCKPIT or HANA cockpit: check database CPU, memory, disk and expensive statements."
+      - "SM21: look for errors and warnings around the onset, including database, enqueue, memory and dispatcher messages."
+    next_steps:
+      - "Address the top confirmed bottleneck: reschedule or pause heavy jobs with business approval, resolve blocking locks properly, or pass database evidence to the DBA."
+      - "For a runaway report or query, identify the user or session and follow the agreed cancellation procedure rather than killing OS processes."
+      - "Verify recovery with ST03N, STAD, SM66 and user confirmation; keep monitoring for recurrence."
+      - "Document the time window and evidence for root-cause analysis."
+    cautions:
+      - "A restart can destroy diagnostic evidence and cause a second outage. Restart only under change or incident procedure when clearly justified."
+      - "Some high CPU or memory usage is normal for SAP and HANA. Interpret it in the context of workload and alerts."
+    escalate_if:
+      - "Database is unresponsive, swapping heavily or reporting critical alerts."
+      - "No work processes are available and the cause is not an identifiable job or report."
+      - "System remains hung after targeted mitigation."
+
+  - id: work-process-backlog
+    title: Many requests waiting or no free dialog work processes
+    category: Performance and workload
+    summary: >-
+      Use when users wait at the dispatcher queue or SM66 shows all dialog work processes busy.
+      Identify what is occupying the work processes and whether the limit is workload, a blocking
+      resource or configuration.
+    question_examples:
+      - No free work processes are available. How do I troubleshoot?
+      - Users are waiting in the dispatcher queue. What should I check?
+      - SM66 shows all dialog work processes running.
+    keywords: [work process, backlog, waiting, dispatcher queue, no free work process, SM66, SM50, dialog, RFC, held, stopped]
+    tcodes: [SM66, SM50, SM04, AL08, SM37, ST03N, SM21]
+    likely_causes:
+      - Long-running reports, RFC calls or dialog steps occupying work processes
+      - Database waits blocking many work processes at once
+      - Too many concurrent users or RFC connections for the configured work-process count or operation mode
+      - Stopped or stuck work processes reducing available capacity
+      - Heavy background load overlapping peak dialog hours
+    checks:
+      - "SM66: list running, waiting, held and stopped work processes with the associated user, client, program, transaction and action."
+      - "SM50: check per-instance work-process status and any stopped or restarting processes."
+      - "SM04 / AL08: review active users and sessions and identify duplicate or excessive sessions or RFC connections."
+      - "ST03N / STAD: check database time and response-time distribution to see whether a database wait is holding many work processes."
+      - "SM37: check whether heavy background jobs are running during peak hours. SM21: check for dispatcher or enqueue errors."
+    next_steps:
+      - "Identify and resolve the top consumer or blocking resource; coordinate cancellation of runaway reports or jobs with the owner."
+      - "Temporarily reduce non-critical background or RFC load if operation modes allow, following change approval."
+      - "If capacity is structurally insufficient, review work-process distribution and operation modes with the sizing and change process; avoid ad-hoc profile changes."
+      - "Verify that free work processes return and queued users are served."
+    cautions:
+      - "Do not kill work processes at OS level or mass-restart the instance while users are active without approval."
+      - "Adding work processes blindly can move the bottleneck to CPU, memory or the database."
+    escalate_if:
+      - "All work processes are blocked on a database or enqueue issue that cannot be resolved from Basis."
+      - "Capacity shortage recurs regularly and needs sizing and operation-mode redesign."
+
+  - id: high-cpu-usage
+    title: High CPU usage on SAP or database host
+    category: Performance and workload
+    summary: >-
+      Use when OS or monitoring shows sustained high CPU. Determine whether SAP application server
+      work processes, database activity, or non-SAP processes consume the CPU.
+    question_examples:
+      - CPU usage on the SAP server is at 100%. How do I find the cause?
+      - HANA CPU is very high. What should I check?
+      - How do I troubleshoot high CPU consumption in SAP HANA?
+      - A dialog work process is using a lot of CPU.
+    keywords: [high CPU, CPU 100, CPU usage, CPU consumption, ST06, SM50, SM66, DBACOCKPIT, HANA cockpit, expensive statement, top consumer, performance]
+    tcodes: [ST06, SM50, SM66, ST03N, STAD, SM04, AL08, DBACOCKPIT, SM37]
+    likely_causes:
+      - Heavy report, batch job, RFC call or SQL statement consuming CPU
+      - Database CPU used by expensive or parallel SQL, or HANA processing
+      - Insufficient CPU capacity for current workload or operation mode
+      - Runaway or looping work process or program
+      - Non-SAP process on the same host competing for CPU
+    checks:
+      - "ST06: identify whether SAP work processes, the database or another OS process consumes CPU; check user and system CPU, I/O wait and load average."
+      - "SM50 / SM66: identify work processes in Running state with high CPU time, including user, program, transaction and action."
+      - "SM37: check for heavy background jobs running at the same time. SM04 / AL08: review active users and sessions."
+      - "ST03N / STAD: confirm the workload and response-time contribution; find the top transactions and reports."
+      - "DBACOCKPIT or HANA cockpit: check database CPU, active SQL or expensive statements, alerts and thread activity; involve the DBA for database CPU."
+    next_steps:
+      - "Reschedule heavy jobs out of peak hours or stop a runaway report or job through the approved procedure."
+      - "For a single expensive SQL or transaction, work with the owner, DBA or developer to optimize; use ST05, SQL trace or HANA analysis where appropriate."
+      - "If the host is genuinely undersized, review sizing and capacity with the platform team rather than changing parameters ad hoc."
+      - "Confirm CPU returns to expected levels and response times improve."
+    cautions:
+      - "HANA and many databases intentionally use available CPU. Judge by user impact and alerts, not CPU percentage alone."
+      - "Do not terminate OS processes or database sessions without confirming ownership and business impact."
+    escalate_if:
+      - "Database CPU is caused by an unexplained plan change, runaway SQL or HANA alert. Involve the DBA."
+      - "High CPU persists with no identifiable workload."
+
+  - id: memory-pressure-abap
+    title: High memory usage or memory-related errors on an ABAP application server
+    category: Performance and workload
+    summary: >-
+      Use when an application server shows memory pressure, extended memory or heap exhaustion, or
+      memory-related dumps. Identify whether users, work processes, buffers, background jobs or
+      configuration are responsible.
+    question_examples:
+      - ABAP server memory usage is very high. What should I check?
+      - Users get memory-related short dumps. How do I investigate?
+      - The instance is paging or running out of memory.
+    keywords: [memory, ABAP memory, extended memory, heap, page file, swap, ST02, ST22, SM04, SM50, memory allocation, PAGING]
+    tcodes: [SM04, AL08, SM50, SM66, ST02, ST22, SM21, ST06, SM37]
+    likely_causes:
+      - One or more users or background jobs running memory-intensive reports or programs
+      - Growing internal tables or unbounded application logic
+      - Insufficient memory sizing or profile parameters for the workload
+      - Buffer configuration or memory leaks in custom or legacy code
+      - OS-level memory pressure or other processes on the host
+    checks:
+      - "SM04 / AL08: review active users and sessions; identify users consuming unusual memory or running heavy transactions."
+      - "SM50 / SM66: check work-process memory and CPU, especially Running, Background and Update processes."
+      - "ST22: inspect memory-related short dumps such as TSV_TNEW, SYSTEM_NO_ROLL or PAGING errors for program, user and memory details."
+      - "ST02: check buffer usage, swaps and free space. ST06: check OS memory, swap or page file and other processes."
+      - "SM21 and SM37: correlate memory alarms with specific jobs and times; review recent code or workload changes."
+    next_steps:
+      - "Stop or reschedule the specific memory-heavy job or report with owner approval; ask the user to split or optimize the transaction."
+      - "Involve ABAP development for unbounded internal tables, memory leaks or poor memory handling in custom code."
+      - "Review memory sizing and profile parameters with the Basis architect or DBA; schedule any change under change control."
+      - "Confirm memory stabilises and no new memory dumps occur."
+    cautions:
+      - "Do not raise memory limits or add RAM blindly. This can move pressure to the database or OS."
+      - "Memory-related dumps may require recovery of a specific work process only through SAP-supported procedures, not OS-level kills."
+    escalate_if:
+      - "Memory pressure affects all work processes or the OS is swapping heavily."
+      - "You need profile or memory sizing changes in production."
+
+  - id: memory-pressure-hana
+    title: SAP HANA memory usage is high or HANA reports out-of-memory
+    category: SAP HANA
+    summary: >-
+      Use when HANA memory alerts fire, host memory is near its limit or HANA reports allocation or
+      out-of-memory problems. HANA-based troubleshooting should be done with the HANA DBA. Avoid
+      changing parameters or deleting files based on guesses.
+    question_examples:
+      - HANA memory usage is at 90% and alerts are firing. What should I check?
+      - SAP HANA is running out of memory. How do I investigate?
+      - High memory consumption is shown in HANA cockpit.
+    keywords: [HANA memory, out of memory, OOM, memory alert, HANA cockpit, DBACOCKPIT, expensive statements, host memory, HANA services, trace]
+    tcodes: [DBACOCKPIT, ST22, SM21, ST06]
+    likely_causes:
+      - Legitimate workload growth such as data growth, column-store loading, large queries or data loads
+      - Expensive or accumulating SQL statements and uncommitted transactions
+      - HANA system replication, backup or housekeeping activity competing for resources
+      - Insufficient host memory sizing or an over-allocated system
+      - Memory leak or HANA defect, or an OS or third-party process on the HANA host
+    checks:
+      - "HANA cockpit or DBACOCKPIT: review current alerts, host and service memory overview, CPU and disk; capture the alert text and time window."
+      - "Identify top memory consumers: services, connections and sessions, expensive statements, uncommitted transactions, data loads or backup activity around the alert."
+      - "Check HANA trace files and OS logs for OOM or allocation errors and the exact process or service involved; check OS memory and swap from the host team."
+      - "DBA: inspect HANA configuration and memory sizing, recent changes and memory growth trend; verify free disk for traces, data and logs."
+      - "Correlate with SAP workload: heavy jobs, reports or interfaces running at the same time via SM37, ST03N and SM66."
+    next_steps:
+      - "Coordinate with the HANA DBA to stop or throttle the confirmed offending workload or session."
+      - "Validate sizing, allocation limits and memory parameters with the DBA; apply changes only under change control."
+      - "If a HANA service is critical or crashed, follow the HANA recovery procedure and engage SAP Support with traces or runtime dumps."
+      - "Monitor memory after mitigation and document the cause."
+    cautions:
+      - "Never delete trace, log, data or backup files to free space without DBA approval."
+      - "Do not change HANA memory parameters or restart HANA services during production without DBA and change approval."
+    escalate_if:
+      - "Critical HANA alerts, OOM errors, service crash or risk to database availability."
+      - "Memory growth cannot be tied to a specific workload."
+
+  - id: database-performance-slow
+    title: Database response time is slow or DB time is high
+    category: Database connectivity
+    summary: >-
+      Use when transactions are slow because of database time. Locate the top SQL statements, waits
+      and recent changes before involving the DBA or changing indexes or parameters.
+    question_examples:
+      - ST03N shows high database time. How do I find the cause?
+      - Transactions are slow because of the database. Where do I start?
+      - A specific report is slow in the database.
+    keywords: [database performance, DB time, slow SQL, expensive statement, ST03N, STAD, ST05, DBACOCKPIT, HANA SQL, plan cache, wait event, index]
+    tcodes: [ST03N, STAD, ST05, DBACOCKPIT, SM66, SM50, SM21]
+    likely_causes:
+      - New or changed SQL execution plan, missing or outdated statistics or indexes
+      - Expensive query reading too much data or repeatedly executed
+      - Database resource contention in CPU, memory, I/O, locks, log or redo, or connections
+      - Blocking locks or long transactions
+      - Database maintenance, backup or batch workload overlapping online activity
+    checks:
+      - "ST03N / STAD: confirm DB time is the dominant component and identify the top transactions, programs and time window."
+      - "DBACOCKPIT or HANA cockpit: review expensive statements, active sessions, wait events, CPU, memory, IO and alerts for the same period; work with the DBA."
+      - "ST05 or HANA SQL trace and analysis: capture a representative slow transaction and identify the heavy SQL statements."
+      - "Check recent changes: data volume growth, new or changed programs, database statistics, indexes, HANA revision or parameter changes."
+      - "Check blocking: SM12 locks, long-running transactions, background jobs and backups."
+    next_steps:
+      - "Pass the top SQL statements and time window to the DBA or developer for targeted analysis of plan, statistics, indexes and SQL logic."
+      - "Reduce concurrent heavy load or schedule it outside peak hours where possible."
+      - "Validate fixes with ST03N, STAD and the affected business transaction; monitor for recurrence."
+    cautions:
+      - "Do not create indexes or change database parameters directly in production without DBA review, sizing and change approval."
+      - "A single captured trace may not represent the real workload. Correlate with workload statistics."
+    escalate_if:
+      - "Database-wide slowdown affects all applications. Involve the DBA immediately."
+      - "HANA alerts or I/O or memory pressure indicate an infrastructure bottleneck."
+
+  - id: locks-enqueue
+    title: Lock waits, lock table problems or enqueue issues
+    category: Performance and workload
+    summary: >-
+      Use when users are blocked by SAP locks or SM12 shows stale or blocking locks. Never delete
+      lock entries blindly. First find the owner and whether the transaction is still active.
+    question_examples:
+      - Users are blocked on a lock. How do I check SM12?
+      - The lock table is full. What should I do?
+      - A user has a lock on a table and everyone is waiting.
+    keywords: [lock, enqueue, SM12, lock table, blocked, lock wait, lock entry, dequeue, stale lock, enqueue server]
+    tcodes: [SM12, SM21, SM50, SM66, SM04, SM37, AL08]
+    likely_causes:
+      - An active user session or background job holds a lock and is waiting for input or a slow database call
+      - Long-running update or dialog transaction not yet committed or rolled back
+      - Stale lock after a client or network disconnect while the session is still active
+      - Enqueue server or resource issue or lock table capacity exhausted
+      - Application logic that locks broad ranges for a long time
+    checks:
+      - "SM12: inspect lock entries including owner, client, user, table, lock mode, lock argument and timestamp; identify which lock blocks the affected user."
+      - "SM04 / AL08: check whether the lock owner still has an active session and what it is doing. SM50 / SM66: check the work process."
+      - "SM37: check whether a background job owns the lock. SM21: check for enqueue errors or lock-table messages."
+      - "SM66 / SM50: look for work processes waiting on locks and identify the blocking chain."
+      - "Confirm whether the lock holder is waiting on a database call, a popup or user input."
+    next_steps:
+      - "If the owner is active, contact the user or job owner to finish or cancel the transaction cleanly. A normal commit or rollback releases the lock."
+      - "If the session is confirmed dead or stale after checks, delete the lock entry in SM12 only with approval and after verifying it is safe."
+      - "If the enqueue server or table has a problem, follow SAP enqueue recovery procedures and involve the Basis lead or SAP Support."
+      - "Verify affected users can continue and monitor SM12 and SM21."
+    cautions:
+      - "Deleting locks can cause data inconsistencies or duplicate processing. Never do it as a shortcut without confirming the owner is inactive."
+      - "Do not kill the owning OS process or database session without understanding the transaction state."
+    escalate_if:
+      - "Enqueue server is down, lock table is full, or SM21 shows enqueue errors affecting the whole system."
+      - "Locks are caused by a recurring application or update defect."
+
+  - id: abap-short-dumps
+    title: ABAP short dumps appearing in ST22
+    category: Diagnostics and logs
+    summary: >-
+      Use when users report a dump or ST22 shows new runtime errors. Categorise the dump from its
+      runtime error and context, then route it to the right owner rather than simply clearing it.
+    question_examples:
+      - Users are getting short dumps. How do I analyze ST22?
+      - A dump occurs in a Z program when running a report. What should I check?
+      - How do I find the cause of an ABAP runtime error?
+    keywords: [short dump, ST22, runtime error, ABAP dump, TSV_TNEW, DBIF_RSQL, SYSTEM_NO_ROLL, MESSAGE_TYPE_X, dump analysis, program error]
+    tcodes: [ST22, SM21, ST11, SM37, ST03N]
+    likely_causes:
+      - ABAP program bug in custom or SAP standard code, such as an unhandled exception, type conversion or field overflow
+      - Database error surfaced as a dump, such as a constraint, deadlock or DBIF_RSQL error
+      - Memory or resource exhaustion such as TSV_TNEW, SYSTEM_NO_ROLL or PAGING errors
+      - Authorization or RFC communication errors such as CALL_FUNCTION_REMOTE_ERROR
+      - Incorrect master data, customizing or invalid user input
+    checks:
+      - "ST22: capture runtime error, program, include, line, user, client, transaction, variant and the What happened and How to correct sections; check whether the dump is new, recurring or affects many users."
+      - "Read the dump source context and call stack; identify the object or package owner, SAP standard versus custom Z or Y code."
+      - "SM21: correlate system log entries at the same timestamp. ST11 or trace only if more detail is needed."
+      - "For background jobs check SM37 job log. For database errors check DBACOCKPIT and database logs for deadlock, constraint or space issues."
+      - "Search for recent changes to the involved program, configuration or master data."
+    next_steps:
+      - "Route clear code defects to ABAP development with dump details and reproducible steps. SAP standard defects go through SAP Support and the correction note process."
+      - "For database or resource dumps, fix the underlying database, lock or memory condition first."
+      - "Retest the scenario after the fix and confirm no new dumps appear in ST22."
+    cautions:
+      - "Do not delete dumps to hide the symptom. They are the primary evidence."
+      - "Do not modify SAP standard objects directly in production without the proper correction process."
+    escalate_if:
+      - "Dumps affect critical business processes, occur system-wide, or indicate database or kernel problems."
+      - "A suspected SAP standard defect requires an incident with ST22 details and system information."
+
+  - id: update-terminations
+    title: Update errors or terminations in SM13
+    category: Diagnostics and logs
+    summary: >-
+      Use when SM13 shows update terminations or failed update records. Find the cause for the update
+      failure before repeating updates, because some failures can leave data partially processed.
+    question_examples:
+      - SM13 shows failed update records. What should I do?
+      - Updates are terminating after a transaction posts. How do I troubleshoot?
+      - The update queue is growing or has errors.
+      - Update queue is stuck and SM21 has errors from update work processes.
+    keywords: [SM13, update, update termination, V1 update, update queue, failed update, update server, update error]
+    tcodes: [SM13, SM21, ST22, SM50, SM66, SM12, DBACOCKPIT]
+    likely_causes:
+      - ABAP runtime error in the update function module due to a program defect or data issue
+      - Database error such as a constraint violation, deadlock, space problem or connection loss
+      - Lock conflicts or missing customizing or master data
+      - Update server work processes unavailable or overloaded, or the update server is down after restart
+      - Resource shortage in memory, rollback segments or database space
+    checks:
+      - "SM13: filter by failed update records; note user, transaction, update function modules, tables, error message and timestamp."
+      - "SM21 / ST22: look for dumps or database errors in the update work process at the same time."
+      - "SM50 / SM66: check update work processes. Are they running, stopped or overloaded? Check the update server assignment."
+      - "SM12: check lock conflicts. DBACOCKPIT: check database errors, space and locks."
+      - "Review recent changes to involved programs or customizing and whether multiple records fail identically."
+    next_steps:
+      - "Fix the underlying cause: ABAP defect via developer, database issue via DBA, lock or resource problem, or restart of stopped update work processes per procedure."
+      - "Repeat the failed updates in SM13 only after the cause is resolved and in line with business approval; verify application documents and update status."
+      - "Monitor SM13 and SM21 for new terminations and confirm the queue clears."
+    cautions:
+      - "Repeating updates before finding the cause can produce duplicate postings or inconsistent data. Some updates are not safe to repeat without analysis."
+      - "Do not delete update records without explicit approval and understanding of business impact."
+    escalate_if:
+      - "Many updates fail system-wide, update work processes stop, or a database error is involved."
+      - "The same update terminates repeatedly after the obvious cause is fixed."
+
+  - id: background-job-cancelled
+    title: Background job cancelled in SM37
+    category: Background jobs
+    summary: >-
+      Use when a background job ends with Cancelled or fails during processing. Read the job log and
+      spool output first. They usually identify the failing step and whether the cause is the variant,
+      authorization, data, a dump or the database.
+    question_examples:
+      - My background job is cancelled in SM37. What should I check?
+      - A scheduled batch job failed. How do I diagnose it?
+      - The job log shows an error but I need the root cause.
+    keywords: [SM37, SM36, background job, batch job, job cancelled, job failed, job log, spool, variant, job step, batch]
+    tcodes: [SM37, SM36, SM21, ST22, SM50, SM66, ST11]
+    likely_causes:
+      - Program or report error or ABAP short dump in a job step
+      - Missing or wrong variant or selection-screen input, or missing input file or path
+      - Authorization failure for the background user
+      - Database error, lock conflict or resource shortage during execution
+      - Output or spool problem, or a cancelled predecessor job
+    checks:
+      - "SM37: select the cancelled job and open the Job log and Spool output; find the first failing step and exact error text."
+      - "ST22 / SM21: check for a dump and system log entries at the job execution time, including user, client and program."
+      - "Check the job definition: step list, variant, background user, target server and scheduled start; compare with a working run."
+      - "For file, RFC or database steps: verify file paths and permissions, destination availability, database alerts and locks in SM12 at the same time."
+      - "Check whether other jobs, the batch server or the database had an issue at the same time."
+    next_steps:
+      - "Fix the specific failing cause: correct the variant or input, grant the right authorization, resolve the dump or defect with ABAP, restore database, RFC or file connectivity, or free the blocking resource."
+      - "Reschedule or release the job in SM37 or SM36 and monitor the job log to completion."
+      - "If data may be partially processed, verify business results before rerunning; use the application's intended restart or recovery procedure."
+    cautions:
+      - "Do not repeatedly rerun a failed mass-update job without understanding what completed. Partial processing can cause duplicates or inconsistency."
+      - "Do not give the background user SAP_ALL just to clear an authorization error. Fix the role."
+    escalate_if:
+      - "The job triggers a database error, kernel issue or recurring dump with no clear fix."
+      - "A critical business job fails and a safe rerun or recovery path is unclear."
+
+  - id: background-job-not-running
+    title: Background job stays scheduled or released and does not start
+    category: Background jobs
+    summary: >-
+      Use when a job is still Scheduled, Released or Ready in SM37 and never reaches Running. Check
+      start conditions, scheduling time, batch server assignment and operation modes.
+    question_examples:
+      - A background job is released but never starts. Why?
+      - My job stays in status Scheduled in SM37.
+      - No batch work processes are available for my job.
+    keywords: [SM37, background job not starting, job scheduled, job released, job ready, batch server, event scheduler, operation mode, SM63, job start, clock]
+    tcodes: [SM37, SM36, SM63, SM51, SM50, SM66, SM21, ST11]
+    likely_causes:
+      - Wrong start date, time or time zone, or a start condition or event that never occurs
+      - Target batch server is down or not assigned to the required operation mode or job class
+      - No free background work processes on the target server
+      - Job is waiting behind other jobs or job-count limits
+      - Event scheduler or job scheduler not running, or a system clock or time zone issue
+    checks:
+      - "SM37: check job status, scheduled start date and time, time zone, start condition (immediate, date and time, after event, after job) and target server."
+      - "SM36 or SM37 job details: verify step types, job class and target server; check whether a prerequisite job or event is stuck."
+      - "SM51 / SM50: verify the target instance is active and has background work processes available. SM66 shows globally busy work processes."
+      - "SM63 and operation modes: confirm the current operation mode includes batch work processes on the chosen server, release-dependent."
+      - "SM21 / ST11: check for dispatcher, time-change or batch scheduler errors; confirm system time and time zone."
+    next_steps:
+      - "Correct the start time or condition, or release the job when a batch server with capacity is available."
+      - "Free stuck jobs or adjust operation modes only under change approval. Do not run mass changes during peak hours."
+      - "Release or reschedule the job and verify it starts and completes in SM37."
+    cautions:
+      - "Changing operation modes can remove dialog or RFC capacity. Plan with the Basis team and change process."
+      - "Check the job's dependencies before forcing a start."
+    escalate_if:
+      - "No background jobs run anywhere on an instance, or the event or scheduler processes appear down."
+      - "Repeated scheduling failures occur with no visible job-level cause."
+
+  - id: spool-printing-failure
+    title: Output request not printing or spool errors
+    category: Output and spool
+    summary: >-
+      Use when a spool request stays in processing or waiting state, fails, or does not physically
+      print. Separate SAP spool processing from the OS spooler and network printer path.
+    question_examples:
+      - A spool request is not printing. What should I check?
+      - SP01 shows an error for a print request.
+      - Users cannot print to a printer from SAP.
+    keywords: [spool, printing, printer, SP01, SPAD, output request, spool error, host spooler, print queue, TemSe]
+    tcodes: [SP01, SPAD, SM21, ST22, SM50, SM66, AL11]
+    likely_causes:
+      - Wrong output device, printer or spooler configuration in SPAD
+      - OS host spooler, print server, queue or network printer problem
+      - Spool work process not running, overloaded or restarting
+      - TemSe or spool storage or filesystem space problem
+      - Output request error from authorization, format, SAPscript or Smart Forms issue
+    checks:
+      - "SP01: open the affected request and check status, error message, output device, owner, client and number of copies; check whether the request is waiting, processing or failed."
+      - "SPAD: verify the output device definition, device type, host spooler access method and host printer name; compare with a working printer."
+      - "SM50 / SM66: confirm spool work processes are active across instances. SM21 / ST22: check for spool or TemSe errors or dumps."
+      - "OS host spooler: verify the OS print queue, print server, connectivity and printer state; test from the host if possible."
+      - "Check filesystem and spool space and whether the printer was recently changed or decommissioned."
+    next_steps:
+      - "If SAP-side configuration is wrong, correct the device or host spooler setting under change control. If the OS or network side is wrong, involve the print or server team."
+      - "Reprint or repeat the output request after the fix; verify the physical output or print queue."
+      - "Monitor SP01 and SM21 for further errors."
+    cautions:
+      - "Do not change shared production output devices without checking who else uses them."
+      - "Do not delete spool requests or TemSe data to free space without confirming retention requirements."
+    escalate_if:
+      - "Spool work processes stop or all printing fails across the system."
+      - "TemSe or spool filesystem is full or corrupt. This involves database or filesystem administration."
+
+  - id: transport-import-failure
+    title: Transport import fails in STMS
+    category: Transports
+    summary: >-
+      Use when a transport request fails to import or returns a non-zero return code in STMS. Read
+      the import log and the relevant TP or import logs first. Many failures are filesystem, DDIC
+      activation, table conversion, lock or object conflicts rather than TMS itself.
+    question_examples:
+      - STMS import failed with return code 8. What should I check?
+      - A transport is stuck or has errors during import. How do I troubleshoot?
+      - The transport import log shows errors in the target system.
+    keywords: [transport, STMS, import, import queue, return code, TP, R3trans, cofile, data file, DDIC activation, table conversion, transport error]
+    tcodes: [STMS, STMS_IMPORT, SE01, SE03, SM21, ST22, SM12, DBACOCKPIT, AL11]
+    likely_causes:
+      - Missing or unreadable cofile or data file, wrong permissions, or a full transport filesystem
+      - Import errors from DDIC activation, table conversion, missing objects or conflicts with local objects
+      - Locked objects or users, active jobs or database errors during import
+      - Wrong import options or target client, or queue inconsistencies
+      - TMS configuration or RFC or communication problem between systems
+    checks:
+      - "STMS: open the import queue or target system and read the full import log, not only the summary return code; note the request, client, step and exact error."
+      - "Check the transport directory on the target host via AL11 or the OS: cofile and data file present, readable and sufficient filesystem space; check permissions and ownership."
+      - "Identify the failing phase: import, DDIC activation, table conversion or after-import. Use the log to determine whether it is an object, database or environment error."
+      - "SM21 / ST22 / SM12: check for dumps, database errors, locks or active users or jobs blocking the import."
+      - "Review recent TMS configuration or transport-directory changes and whether the same request imports in another system."
+    next_steps:
+      - "Resolve the specific error: restore missing files, permissions or space; fix the conflicting object or DDIC or table-conversion issue with the owner; clear blocking locks or jobs per procedure; or correct TMS connectivity."
+      - "Re-import the request using the appropriate options under change control; verify the import log is clean and the object is active."
+      - "Perform application-level verification in the target client and update the transport status or queue."
+    cautions:
+      - "Do not re-import repeatedly without reading logs. Some steps leave objects partially imported."
+      - "Never import into the wrong client or overwrite local objects without change-owner approval. Take a backup or fallback plan for critical transports."
+    escalate_if:
+      - "Database or table conversion errors occur during import, or a transport leaves the system inconsistent."
+      - "TMS or RFC or transport-directory corruption affects multiple requests."
+
+  - id: transport-release-export-failure
+    title: Transport request cannot be released or exported
+    category: Transports
+    summary: >-
+      Use when a request fails at release or export in SE01, SE09, SE10 or STMS. Check object errors,
+      TMS and transport-directory state and logs before retrying.
+    question_examples:
+      - A transport request cannot be released. What should I check?
+      - Export failed when releasing a request in SE09.
+      - STMS shows the request but the import file is missing.
+    keywords: [transport release, export, SE01, SE09, SE10, STMS, transport organizer, cofile, data file, TMS, request, task, export error]
+    tcodes: [SE01, SE09, SE10, STMS, SE03, SM21, AL11]
+    likely_causes:
+      - Inactive objects, syntax errors or inconsistent object locks in the request or tasks
+      - Transport directory full or missing, or lacking write permissions for the user or background process
+      - TMS configuration, domain, queue or RFC communication issue
+      - Request already released or exported only partially, with files missing or inconsistent
+      - Object belongs to another request or is locked by another user
+    checks:
+      - "SE01 / SE09 / SE10: check whether the object is in the correct request or task, whether it is inactive or locked, and read the release or export log for the exact error."
+      - "STMS: confirm the request appears in the expected queue and whether export files exist."
+      - "Check the transport directory: filesystem space, permissions and whether the cofile and data file were created, via OS or AL11."
+      - "SM21 / ST22: check for background export errors; check RFC connectivity and TMS configuration between domain controller and systems."
+      - "Review whether the request was already partially released or contains objects owned by another user."
+    next_steps:
+      - "Fix the object or task issue: activate, correct syntax, move objects to the correct request, with the change owner."
+      - "Fix transport-directory or TMS connectivity issues, then release or export again and verify files and logs."
+      - "If release partially succeeded, follow SAP guidance to repair or re-export rather than creating duplicate requests; verify STMS queue consistency."
+    cautions:
+      - "Do not delete or modify transport files or TMS queue entries manually without understanding TMS state."
+      - "A partially released request requires careful repair. Avoid creating duplicate transport requests with the same objects."
+    escalate_if:
+      - "TMS domain configuration or transport-directory corruption is suspected."
+      - "Requests fail across multiple systems or users, or files are missing at OS level."
+
+  - id: rfc-connection-failure
+    title: RFC connection fails in SM59
+    category: Interfaces and RFC
+    summary: >-
+      Use when an RFC destination test fails, a partner cannot connect, or tRFC, qRFC or IDoc errors
+      point to the destination. Check SM59 settings, network reachability, target availability and
+      credentials in that order.
+    question_examples:
+      - SM59 connection test fails. How do I troubleshoot?
+      - An RFC destination is not working after a password or network change.
+      - An external system cannot connect to our SAP system via RFC.
+    keywords: [RFC, SM59, connection test, destination, gateway, TCP/IP, registered server, logon data, network, port, SMGW]
+    tcodes: [SM59, SM21, SM58, SMGW, SMICM, AL08]
+    likely_causes:
+      - Incorrect destination settings such as host, system number or port, client, user or password, language or connection type
+      - Network, firewall or DNS issue, or target system or service down
+      - Gateway not reachable, or registered RFC server program not running
+      - User locked or expired, missing authorization, or changed trusted or SSO configuration
+      - TLS or certificate change, or client library or version mismatch
+    checks:
+      - "SM59: open the destination and check connection type, target host and system number or URL, client, logon user and language, and security settings; run Connection Test and read the exact error. Never paste passwords."
+      - "Target system: confirm the target instance is running and the relevant service is active; check SM21 and SMICM as appropriate."
+      - "Network: verify DNS, host reachability and port connectivity from the SAP application server, not only the user workstation; check firewall changes."
+      - "For external inbound RFC: check SMGW gateway status and trace, the registered server program in SM59, and whether the external program is running and connected."
+      - "SM58 / SM21: check tRFC or RFC errors and user lock or authorization events around the failure time."
+    next_steps:
+      - "Correct the SM59 configuration or user credentials with the destination owner under change control."
+      - "Restore network, service or gateway connectivity with the relevant infrastructure team; restart registered external programs through their owner."
+      - "Run the SM59 connection test again and verify the dependent interface or queue processes successfully."
+    cautions:
+      - "Avoid changing a production destination used by many interfaces without impact analysis. Use a copy for testing where possible."
+      - "Never share RFC user passwords in chat or tickets. Follow secret-management procedures."
+    escalate_if:
+      - "Network, firewall or target system outage is confirmed."
+      - "TLS or gateway errors persist after basic checks. Involve security, network or SAP Support with traces."
+
+  - id: trfc-qrfc-queue-errors
+    title: tRFC errors or stuck qRFC queues in SM58, SMQ1, SMQ2
+    category: Interfaces and RFC
+    summary: >-
+      Use when asynchronous RFC calls fail, queues grow, or SM58 shows errors. First confirm the
+      destination and target system are healthy, then process queues in the correct order.
+    question_examples:
+      - SM58 shows tRFC errors. How do I clear them safely?
+      - qRFC outbound queue SMQ1 is stuck. What should I check?
+      - Inbound queue SMQ2 has errors and is not processing.
+    keywords: [SM58, SMQ1, SMQ2, tRFC, qRFC, queue, stuck, LUW, destination, asynchronous RFC, bgRFC, error queue]
+    tcodes: [SM58, SMQ1, SMQ2, SM59, SM21, SMGW, WE02, BD87]
+    likely_causes:
+      - RFC destination or target system unavailable, or connection test failing in SM59
+      - Target system error, lock, update problem or application error in the called function module
+      - Queue blocked by a preceding LUW or entry in qRFC ordering, or incorrect queue state
+      - Authorization, user or credential problem, or network interruption
+      - High volume or backlog, or scheduler or RFC server not processing
+    checks:
+      - "SM59: test the RFC destination used by the queue entry; verify target availability and credentials."
+      - "SM58: inspect error entries including destination, function module, user, error message and timestamp; check whether entries can be repeated after the cause is fixed."
+      - "SMQ1 outbound and SMQ2 inbound: identify the stuck queue, the first blocking entry, the owner and status, and whether preceding entries are in error."
+      - "Target system: check SM21 and application logs for the called function, IDoc or update; verify no locks or update errors block processing."
+      - "Check network and gateway and recent changes to destination, user or target system."
+    next_steps:
+      - "Restore the destination or target system or fix the application or user error first; confirm with SM59."
+      - "Process or repeat entries in the correct queue order. qRFC order matters. Use the queue monitor or transaction recommended for the queue type, with business approval."
+      - "Verify SM58, SMQ1 and SMQ2 are clear and target data is consistent."
+    cautions:
+      - "Never delete queue entries or reset queues to make them disappear. This can cause lost or out-of-order business data."
+      - "Repeating entries is not always idempotent. Confirm with the application owner."
+    escalate_if:
+      - "Queues are stuck due to target application logic, update errors or mass failures."
+      - "Backlog grows continuously after the destination is healthy. Review performance, parallelism and queue design."
+
+  - id: idoc-processing-error
+    title: IDoc in error or not posted in the receiving system
+    category: Interfaces and RFC
+    summary: >-
+      Use when an IDoc shows an error status or the application document is not posted. Read the IDoc
+      status records, then check partner profile, mapping, master data and the RFC connection to the
+      receiving system.
+    question_examples:
+      - An IDoc is in error status in WE02. How do I troubleshoot it?
+      - IDoc not posted in the receiving system. What should I check?
+      - How do I reprocess a failed IDoc in BD87?
+    keywords: [IDoc, WE02, WE05, BD87, WE20, partner profile, status record, message type, application document, inbound, outbound, ALE]
+    tcodes: [WE02, WE05, BD87, WE20, SM58, SM59, SMQ1, SMQ2, SM21]
+    likely_causes:
+      - Partner profile in WE20 missing or incorrect ports, message types or inbound or outbound parameters
+      - Mapping or data error such as missing master data, wrong organizational data, customizing or field value
+      - RFC or tRFC connection, queue or receiving-system availability problem
+      - Authorization or processing-user issue in the receiver
+      - Application document posting error, or duplicate or sequence issue
+    checks:
+      - "WE02 / WE05: open the IDoc and read every status record, including direction, message type, partner, status code and text, timestamp and the first error."
+      - "For outbound: check WE20 partner profile, SM59 destination, SM58, SMQ1 or SMQ2 queues and target system availability."
+      - "For inbound: check the status before and after application posting and the application log or error message; identify whether the failure is mapping or data, authorization or posting logic."
+      - "Verify master data and customizing referenced by the IDoc, such as partner, material or company code, and compare with a successful IDoc of the same type."
+      - "Check SM21 and receiver logs around the processing time."
+    next_steps:
+      - "Fix the specific cause: partner profile or port, master data or mapping, receiver authorization, or RFC or queue connectivity."
+      - "Reprocess the IDoc via BD87 or the application-specific reprocessing transaction after correction; verify the final status and the application document."
+      - "Monitor for related IDocs of the same type or partner to catch mass issues."
+    cautions:
+      - "Do not mass-reprocess IDocs before understanding the error. Duplicate postings or sequence violations may occur."
+      - "Follow the application's cancellation or reversal process if a document was partially posted."
+    escalate_if:
+      - "Many IDocs for one partner or message type fail simultaneously, likely a connectivity, partner profile or receiver issue."
+      - "A custom mapping or function module error requires interface or ABAP development."
+
+  - id: authorization-failures
+    title: Authorization failures in SU53 or STAUTHTRACE
+    category: Users and security
+    summary: >-
+      Use when a user receives an authorization error. Capture the exact failed authorization object
+      and values, then correct the role design or assignment under least-privilege and change-control
+      rules.
+    question_examples:
+      - A user gets an authorization error. How do I check what is missing?
+      - SU53 shows a missing authorization object. What should I do?
+      - How do I trace an authorization failure in SAP?
+    keywords: [authorization, SU53, STAUTHTRACE, SU24, PFCG, SU01, role, profile, missing authorization, permission, access denied, auth trace]
+    tcodes: [SU53, STAUTHTRACE, SU01, PFCG, SU24, SU56, SUIM]
+    likely_causes:
+      - Role or profile not assigned to the user, or assignment not yet effective because user comparison is missing
+      - Authorization object or field missing or restricted incorrectly in the role
+      - Organizational level or field values do not match the user's actual org assignment
+      - User has the right role but a different user or client is being tested
+      - Missing SU24 proposal or a custom program check requiring a legitimate new authorization
+    checks:
+      - "Reproduce the error with the user or a test user and open SU53 immediately, or run STAUTHTRACE, release-dependent, to capture the failed object, fields and values."
+      - "Check the user's roles and profiles and validity in SU01, and confirm the role is active and user comparison is current in PFCG."
+      - "Compare required object values with the role menu and authorization data and the user's organizational assignment; check SU24 for the transaction or program."
+      - "Confirm client, user, transaction and time of the failure; verify whether the issue affects one user or all users with the role."
+    next_steps:
+      - "Fix the role design or assignment to grant only what is legitimately required; run user comparison for changed roles."
+      - "Retest with the user and re-run SU53 or trace to confirm the missing authorization is resolved and no broader access was introduced."
+      - "Document the business justification and approval for the access change."
+    cautions:
+      - "Never assign SAP_ALL, SAP_NEW or overly broad profiles as a shortcut to resolve an authorization error."
+      - "Do not change standard roles or add authorizations without understanding Segregation of Duties and change control."
+    escalate_if:
+      - "The required access violates SoD or security policy or requires a new role design."
+      - "Authorization failures affect many users after an upgrade or role change. Coordinate a regression review."
+
+  - id: user-logon-problems
+    title: User cannot log on or user is locked
+    category: Users and security
+    summary: >-
+      Use when one or more users cannot log on. Distinguish user-level problems such as lock, password
+      or validity from system or client-wide issues, then follow identity-verification and password policy.
+    question_examples:
+      - A user is locked out of SAP. How do I unlock the account?
+      - User gets logon failed although the password is correct.
+      - One user cannot log on but everyone else can.
+    keywords: [logon, login, user locked, password, SU01, logon failed, user validity, multiple logon, SSO, client, user master, unlock user]
+    tcodes: [SU01, SU01D, SU53, SM21, SM04, AL08, SCC4]
+    likely_causes:
+      - User locked due to failed logon attempts or an explicit lock flag in SU01
+      - Wrong or expired password, password not yet initial, or logon language or client issue
+      - User validity dates expired or user type or service-user restrictions
+      - Multiple logon setting or SSO, trust or certificate problem
+      - Role, authorization or client settings blocking logon, or a system-wide issue
+    checks:
+      - "Confirm the exact error message and scope: one user, one client or all users? Check whether other users can log on."
+      - "SU01 / SU01D: check user status and lock flags, validity period, user type, roles, last logon and whether the user is locked."
+      - "Verify the user is logging on to the right client and system with the correct password; check password policy and expiry and multiple-logon settings."
+      - "SM21: check logon failures, user lock events or certificate and trust errors. SM04 / AL08: see whether the user already has active sessions."
+      - "If SSO or certificates are used, check trust configuration and certificate validity with the security team."
+    next_steps:
+      - "After verifying the user's identity per policy, unlock the user, reset the password or correct validity and assignment in SU01."
+      - "For SSO or trust issues, fix the certificate or trust configuration or use a supported fallback logon while resolving."
+      - "Ask the user to log on again and verify success; confirm no lock recurs."
+    cautions:
+      - "Always verify identity before unlocking or resetting a password. Never send passwords in chat or tickets."
+      - "Do not disable password or lock controls or grant broad roles to bypass logon problems."
+    escalate_if:
+      - "All users or a whole client cannot log on, indicating a system, database or trust outage."
+      - "Logon failures point to a security incident or suspicious access pattern. Follow the security incident process."
+
+  - id: ssl-tls-errors
+    title: SSL or TLS certificate errors in SAP communication
+    category: Users and security
+    summary: >-
+      Use when ICM, RFC, web services or SSO fail with certificate or TLS errors. Confirm the
+      endpoint, certificate validity and chain, and trust configuration before changing security settings.
+    question_examples:
+      - HTTPS or the ICM log shows an SSL handshake error. What should I check?
+      - An RFC or web service fails with a certificate error.
+      - How do I check whether an SAP certificate has expired?
+    keywords: [SSL, TLS, certificate, expired, STRUST, SMICM, ICM, trust, handshake, keystore, SSO, HTTPS, web service]
+    tcodes: [SMICM, STRUST, SM21, SM59, SICF]
+    likely_causes:
+      - Certificate expired, revoked or not yet valid
+      - Certificate chain or intermediate CA missing or replaced on the external endpoint
+      - Wrong certificate or identity mapped to the endpoint, or SNI or hostname mismatch
+      - TLS protocol or cipher mismatch after upgrade or security hardening
+      - External system certificate changed without updating trust in SAP
+    checks:
+      - "Capture the exact error and endpoint: hostname, port, and interface such as ICM HTTPS, RFC or web service."
+      - "SMICM: check ICM services, logs and whether the relevant TLS service is active; identify the handshake error message."
+      - "STRUST: verify the certificate or keystore used for the endpoint or client identity, including validity dates, chain and trust relationships."
+      - "Check the certificate actually presented by the external endpoint, including expiry, issuer, SAN and hostname, and whether it recently changed."
+      - "SM21 and the SM59 connection test for RFC or HTTPS destinations to correlate the failure."
+    next_steps:
+      - "Renew or replace the expired or wrong certificate and update the trust store or keystore through the approved process."
+      - "Import missing CA or intermediate certificates and verify the chain; coordinate with the external system owner."
+      - "Restart or reload the relevant SAP service only as required and documented; retest the affected interface."
+    cautions:
+      - "Do not disable TLS verification or import untrusted root certificates as a workaround."
+      - "Handle private keys only through approved secure procedures and never share them in tickets or chat."
+    escalate_if:
+      - "Certificate compromise, weak protocols or ciphers, or trust changes affecting many interfaces. Involve security."
+      - "Handshake failure persists with valid certificates. Collect ICM and trace logs and involve SAP Support or network."
+
+  - id: hana-sql-performance
+    title: SAP HANA SQL performance issues
+    category: SAP HANA
+    summary: >-
+      Use when HANA-backed SAP transactions or reports are slow. Identify the heavy SQL statements,
+      their execution pattern and recent changes together with the HANA DBA.
+    question_examples:
+      - HANA SQL statements are slow. How do I analyze them?
+      - HANA SQL plan cache shows an expensive statement after a statistics update.
+      - How do I find the top SQL statements in SAP HANA?
+    keywords: [HANA SQL, HANA performance, expensive statements, SQL analyzer, plan cache, statistics update, HANA cockpit, slow query, database time, HANA trace]
+    tcodes: [ST03N, STAD, ST05, SM66, SM37]
+    likely_causes:
+      - Expensive SQL doing large scans or joins or returning excessive rows
+      - Execution plan regression or stale or inaccurate statistics after data growth or changes
+      - Missing or inappropriate indexes or column-store optimizations
+      - High concurrency or repeated execution of heavy statements
+      - HANA resource pressure in CPU, memory or I/O, or blocking and locks
+    checks:
+      - "Confirm the slow transactions and programs and time window using ST03N and STAD; separate database time from application server time."
+      - "DBACOCKPIT or HANA cockpit: review expensive statements and active SQL for the period, including statement text, execution count, duration, CPU, memory and waiting time."
+      - "HANA DBA: use HANA SQL analyzer, plan cache and traces to inspect execution plans, expensive operators and recent plan changes."
+      - "Check workload context: new data volume, concurrent jobs or reports, HANA alerts, backup or maintenance activity, and blocking transactions."
+      - "For a single transaction, capture a focused trace with ST05 or HANA SQL trace and analysis together with the DBA."
+    next_steps:
+      - "Prioritise by total database time and impact, not one slow execution. Pass evidence such as SQL, plan and time window to the DBA or developer."
+      - "Fix SQL, plan, statistics or index issues under DBA and development change control. Schedule heavy reports away from peak."
+      - "Re-measure the affected transaction and ST03N database time to confirm improvement."
+    cautions:
+      - "Do not create indexes, hints or change HANA parameters ad hoc in production."
+      - "Correlate with real business impact. A single trace may miss the dominant workload."
+    escalate_if:
+      - "Execution plan or statistics issues require HANA DBA or developer changes."
+      - "Performance degradation affects many transactions after a data load, upgrade or infrastructure change."
+
+  - id: hana-system-replication
+    title: SAP HANA System Replication status or replication problems
+    category: SAP HANA
+    summary: >-
+      Use for HANA System Replication alerts, lag or replication failures. Replication, takeover and
+      failover decisions belong to the HANA DBA and disaster-recovery process.
+    question_examples:
+      - HANA System Replication is showing an error or lag. How do I check it?
+      - The secondary HANA system is not in sync. What should I look at?
+      - How do I monitor HANA system replication health?
+    keywords: [HANA system replication, HSR, replication, secondary, primary, sync, async, replication lag, DR, site, takeover, DBACOCKPIT, HANA cockpit]
+    tcodes: [DBACOCKPIT, SM21, ST06]
+    likely_causes:
+      - Network issue or latency between primary and secondary sites or hosts
+      - Secondary HANA service stopped, restarting or in error, or disk or log area full on the secondary
+      - Replication configuration or registration change, site mismatch or recent maintenance
+      - High redo or log volume or bandwidth or IO bottleneck causing lag
+      - HANA version or configuration inconsistency between sites
+    checks:
+      - "HANA cockpit or DBACOCKPIT: check overall system replication status, site roles, replication mode, status and lag or pending log volume; capture the alert text."
+      - "HANA DBA: verify both primary and secondary services, replication status and configuration and recent events using HANA administration tools; check secondary trace files and OS resources such as disk, network, CPU."
+      - "Check network connectivity and latency between sites and recent network or firewall changes."
+      - "Check for maintenance, backups, data loads or large transactions on the primary that coincide with lag."
+      - "Confirm whether an actual takeover, failover or planned maintenance occurred and verify whether the secondary is intended to be active."
+    next_steps:
+      - "Restore failed secondary services or network connectivity with the DBA and infrastructure team; resolve disk, log-full or resource alerts on the secondary."
+      - "If replication is broken, follow documented HANA recovery and resynchronisation procedures and SAP guidance. Never attempt failover casually."
+      - "Verify replication status and lag return to normal and document the incident."
+    cautions:
+      - "Never initiate HANA takeover or failover or change replication mode during production without the DR plan, DBA and business approval."
+      - "Do not delete secondary log or data files to free space."
+    escalate_if:
+      - "Replication is disconnected, the secondary is unavailable, or a disaster-recovery decision is needed. Engage the HANA DBA and DR owner immediately."
+      - "Data loss or split-brain is suspected."
+
+  - id: collecting-evidence-for-sap-support
+    title: Collecting evidence before opening an SAP incident
+    category: Diagnostics and logs
+    summary: >-
+      Use when a problem needs SAP Support or another team. Precise timestamps, scope, exact error
+      text and the relevant logs and traces make the difference between a quick answer and a long
+      back-and-forth.
+    question_examples:
+      - What information should I collect before raising an SAP incident?
+      - How do I prepare evidence for SAP Support?
+      - Which logs and details are needed for a Basis issue?
+    keywords: [incident, SAP Support, evidence, logs, traces, timestamp, component, error message, scope, reproduction, root cause, ticket]
+    tcodes: [SM21, ST22, ST11, SM50, SM66, SM37, SM13, SM58, STMS, SP01, DBACOCKPIT]
+    likely_causes:
+      - Incomplete problem description or missing exact timestamp or scope
+      - Wrong component, system or client identified
+      - Evidence collected after logs rolled or after a restart
+      - Sensitive data included or not sanitized before sharing
+    checks:
+      - "Define scope and impact: system SID, client, instance or host, users affected, business process, transaction, job or interface, first and last occurrence, time zone, reproducibility and recent changes."
+      - "Capture exact error text and codes from the application, job log, spool, IDoc status, STMS log, RFC error or dump. Do not paraphrase."
+      - "Export targeted evidence: SM21 for the time window, ST22 dump, ST11 developer trace, SM50 or SM66 snapshots, SM37 job log, and SM13, SM58, STMS logs or DBACOCKPIT and HANA alerts as relevant, plus OS logs from the platform team."
+      - "Identify the correct SAP component or application area and the system release, support pack and patch level from system status."
+      - "Sanitize sensitive data such as passwords, personal data and customer identifiers before sending anything outside approved channels."
+    next_steps:
+      - "Attach a concise timeline, evidence files and a clear question and impact description to the incident."
+      - "State what was already checked and the outcome, plus any workaround in place."
+      - "Keep a copy of logs before any cleanup or restart and link the incident number to change records."
+    cautions:
+      - "Never send passwords, private keys or unredacted personal data in tickets or chat."
+      - "Do not restart or clear logs before collecting evidence if the issue is still reproducible."
+    escalate_if:
+      - "A security incident is suspected. Follow the security incident process and preserve evidence."
+      - "A product defect is suspected. SAP Support needs the component, version and reproducible evidence."

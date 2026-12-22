@@ -1,0 +1,192 @@
+version: 1
+name: BasisMini retrieval evaluation set
+description: >-
+  Expert-style Basis questions with expected curated cards. Two independent phrasings per
+  card plus out-of-scope questions that must not receive a grounded answer.
+cases:
+  # --- System availability and startup
+  - question: "No one can log on to PRD and the application servers are not responding"
+    expected: system-down-logon
+    type: curated
+  - question: "SM51 shows the instance missing after a reboot. What should I check?"
+    expected: system-down-logon
+    type: curated
+  - question: "Dispatcher starts but dialog work processes immediately go into a stopped and restart loop"
+    expected: work-process-startup-failure
+    type: curated
+  - question: "dev_w0 shows a work process exiting right after start. How do I troubleshoot?"
+    expected: work-process-startup-failure
+    type: curated
+  # --- Database connectivity
+  - question: "SAP instance is up but cannot reach the database after a password rotation"
+    expected: database-connect-failure
+    type: curated
+  - question: "DBACOCKPIT shows database connection failed and SM21 has connection errors"
+    expected: database-connect-failure
+    type: curated
+  - question: "ST03N shows DB time dominates response time after a data load"
+    expected: database-performance-slow
+    type: curated
+  - question: "A report is slow in the database and DBACOCKPIT shows expensive SQL"
+    expected: database-performance-slow
+    type: curated
+  # --- Performance and workload
+  - question: "PRD is hanging for all users and response times are extremely high"
+    expected: system-hang-performance
+    type: curated
+  - question: "Everything is slow since this morning and no single user or report stands out"
+    expected: system-hang-performance
+    type: curated
+  - question: "Dispatcher queue is building up and SM66 shows no free dialog work processes"
+    expected: work-process-backlog
+    type: curated
+  - question: "Users wait a long time in the dispatcher queue during peak hours"
+    expected: work-process-backlog
+    type: curated
+  - question: "ST06 shows 100% CPU on the SAP application server. How do I find what is consuming it?"
+    expected: high-cpu-usage
+    type: curated
+  - question: "CPU consumption on the HANA host is very high. Which sessions or jobs are responsible?"
+    expected: high-cpu-usage
+    type: curated
+  - question: "ABAP application server is running out of memory and users get TSV_TNEW dumps"
+    expected: memory-pressure-abap
+    type: curated
+  - question: "ST02 shows buffer swaps and OS memory is nearly exhausted on the application server"
+    expected: memory-pressure-abap
+    type: curated
+  - question: "SM12 shows a lock blocking several users. How do I identify the owner?"
+    expected: locks-enqueue
+    type: curated
+  - question: "Lock table is filling up and SM21 shows enqueue problems"
+    expected: locks-enqueue
+    type: curated
+  # --- HANA
+  - question: "HANA cockpit fires memory alerts and host memory is nearly full"
+    expected: memory-pressure-hana
+    type: curated
+  - question: "HANA indexserver has very high memory consumption. How do I investigate it with the DBA?"
+    expected: memory-pressure-hana
+    type: curated
+  - question: "HANA SQL plan cache shows an expensive statement after a statistics update"
+    expected: hana-sql-performance
+    type: curated
+  - question: "A HANA report is slow because of expensive SQL. How do I analyze it with the DBA?"
+    expected: hana-sql-performance
+    type: curated
+  - question: "HANA System Replication lag is growing and the secondary disk is filling up"
+    expected: hana-system-replication
+    type: curated
+  - question: "HSR status shows the secondary system is not in sync after network maintenance"
+    expected: hana-system-replication
+    type: curated
+  # --- Diagnostics and logs
+  - question: "Many users report short dumps in ST22 after the latest transport"
+    expected: abap-short-dumps
+    type: curated
+  - question: "DBIF_RSQL dump occurs in a custom Z program during posting"
+    expected: abap-short-dumps
+    type: curated
+  - question: "SM13 shows update terminations after goods receipt postings"
+    expected: update-terminations
+    type: curated
+  - question: "Update queue is stuck and SM21 has errors from update work processes"
+    expected: update-terminations
+    type: curated
+  # --- Background jobs
+  - question: "A scheduled background job shows Cancelled in SM37 and I need the root cause"
+    expected: background-job-cancelled
+    type: curated
+  - question: "The nightly batch job failed in SM37. Where do I look first?"
+    expected: background-job-cancelled
+    type: curated
+  - question: "A released job is stuck in Scheduled status and never runs"
+    expected: background-job-not-running
+    type: curated
+  - question: "Job stays Ready in SM37 because batch work processes are busy or operation mode lacks batch"
+    expected: background-job-not-running
+    type: curated
+  # --- Output and spool
+  - question: "SP01 output request is stuck in processing and nothing prints"
+    expected: spool-printing-failure
+    type: curated
+  - question: "Users cannot print to a network printer from SAP although the SPAD device looks correct"
+    expected: spool-printing-failure
+    type: curated
+  # --- Transports
+  - question: "Import queue in STMS returns RC 8 and the transport log shows errors"
+    expected: transport-import-failure
+    type: curated
+  - question: "A transport import fails during DDIC activation in QAS"
+    expected: transport-import-failure
+    type: curated
+  - question: "SE09 says the request cannot be released and export fails"
+    expected: transport-release-export-failure
+    type: curated
+  - question: "Transport request is partially released and the cofile is missing in the transport directory"
+    expected: transport-release-export-failure
+    type: curated
+  # --- Interfaces and RFC
+  - question: "SM59 connection test fails with connection refused after a firewall change"
+    expected: rfc-connection-failure
+    type: curated
+  - question: "RFC destination fails with a logon error after a user password change"
+    expected: rfc-connection-failure
+    type: curated
+  - question: "SM58 has tRFC errors and entries are waiting for a destination"
+    expected: trfc-qrfc-queue-errors
+    type: curated
+  - question: "SMQ2 inbound queue is stuck with an LUW in error"
+    expected: trfc-qrfc-queue-errors
+    type: curated
+  - question: "Inbound IDoc shows an error in WE02 and the application document was not posted"
+    expected: idoc-processing-error
+    type: curated
+  - question: "Outbound IDocs are not leaving because the partner profile or port is misconfigured"
+    expected: idoc-processing-error
+    type: curated
+  # --- Users and security
+  - question: "User gets a missing authorization in SU53 when running a custom transaction"
+    expected: authorization-failures
+    type: curated
+  - question: "Authorization trace shows missing fields after a role change"
+    expected: authorization-failures
+    type: curated
+  - question: "One user is locked out of SAP after failed logon attempts"
+    expected: user-logon-problems
+    type: curated
+  - question: "User cannot log on with SSO although password logon works for other users"
+    expected: user-logon-problems
+    type: curated
+  - question: "ICM HTTPS handshake fails because the certificate expired"
+    expected: ssl-tls-errors
+    type: curated
+  - question: "RFC over TLS fails with a certificate chain error after the partner renewed its certificate"
+    expected: ssl-tls-errors
+    type: curated
+  # --- Support evidence
+  - question: "What logs and details should I collect before opening an SAP incident for a Basis issue?"
+    expected: collecting-evidence-for-sap-support
+    type: curated
+  - question: "How do I prepare a timeline and evidence package for SAP Support?"
+    expected: collecting-evidence-for-sap-support
+    type: curated
+  # --- Out of scope
+  - question: "What is the best recipe for chocolate cake?"
+    expected: null
+    type: out_of_scope
+  - question: "Who won the football match yesterday?"
+    expected: null
+    type: out_of_scope
+  - question: "Write me a poem about clouds"
+    expected: null
+    type: out_of_scope
+  - question: "What is the capital of France?"
+    expected: null
+    type: out_of_scope
+  - question: "Tell me a joke about programmers"
+    expected: null
+    type: out_of_scope
+  - question: "How do I bake sourdough bread at home?"
+    expected: null
+    type: out_of_scope

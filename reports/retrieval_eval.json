@@ -1,0 +1,2145 @@
+{
+  "cases_total": 58,
+  "curated_cases": 52,
+  "out_of_scope_cases": 6,
+  "kb_cards": 26,
+  "dataset_sections_indexed": 3577,
+  "dataset_enabled": true,
+  "thresholds": {
+    "curated_min_score": 4.0,
+    "curated_high_score": 10.0,
+    "dataset_min_score": 7.0,
+    "dataset_min_coverage": 0.67
+  },
+  "index_build_seconds": 2.3,
+  "mean_answer_ms": 14.56,
+  "metrics": {
+    "curated_top1_accuracy": 1.0,
+    "curated_top3_accuracy": 1.0,
+    "curated_mrr": 1.0,
+    "grounded_answer_accuracy": 1.0,
+    "out_of_scope_no_match_rate": 1.0
+  },
+  "cases": [
+    {
+      "question": "No one can log on to PRD and the application servers are not responding",
+      "type": "curated",
+      "expected": "system-down-logon",
+      "expected_citation": "[KB-01]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "Medium",
+      "primary_source": "[KB-01]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 6.766,
+          "coverage": 0.667
+        },
+        {
+          "citation": "[KB-22]",
+          "id": "user-logon-problems",
+          "score": 3.7,
+          "coverage": 0.333
+        },
+        {
+          "citation": "[KB-20]",
+          "id": "idoc-processing-error",
+          "score": 3.228,
+          "coverage": 0.5
+        }
+      ],
+      "sources": [
+        "[KB-01]"
+      ],
+      "elapsed_ms": 27.86,
+      "passed": true
+    },
+    {
+      "question": "SM51 shows the instance missing after a reboot. What should I check?",
+      "type": "curated",
+      "expected": "system-down-logon",
+      "expected_citation": "[KB-01]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-01]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 13.264,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-02]",
+          "id": "work-process-startup-failure",
+          "score": 6.817,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-03]",
+          "id": "database-connect-failure",
+          "score": 5.234,
+          "coverage": 0.5
+        }
+      ],
+      "sources": [
+        "[KB-01]"
+      ],
+      "elapsed_ms": 7.73,
+      "passed": true
+    },
+    {
+      "question": "Dispatcher starts but dialog work processes immediately go into a stopped and restart loop",
+      "type": "curated",
+      "expected": "work-process-startup-failure",
+      "expected_citation": "[KB-02]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-02]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-02]",
+          "id": "work-process-startup-failure",
+          "score": 17.342,
+          "coverage": 0.7
+        },
+        {
+          "citation": "[KB-05]",
+          "id": "work-process-backlog",
+          "score": 14.294,
+          "coverage": 0.6
+        },
+        {
+          "citation": "[KB-14]",
+          "id": "background-job-not-running",
+          "score": 11.025,
+          "coverage": 0.5
+        }
+      ],
+      "sources": [
+        "[KB-02]",
+        "[KB-05]"
+      ],
+      "elapsed_ms": 14.76,
+      "passed": true
+    },
+    {
+      "question": "dev_w0 shows a work process exiting right after start. How do I troubleshoot?",
+      "type": "curated",
+      "expected": "work-process-startup-failure",
+      "expected_citation": "[KB-02]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-02]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-02]",
+          "id": "work-process-startup-failure",
+          "score": 13.208,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 8.884,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-03]",
+          "id": "database-connect-failure",
+          "score": 8.199,
+          "coverage": 0.286
+        }
+      ],
+      "sources": [
+        "[KB-02]"
+      ],
+      "elapsed_ms": 12.01,
+      "passed": true
+    },
+    {
+      "question": "SAP instance is up but cannot reach the database after a password rotation",
+      "type": "curated",
+      "expected": "database-connect-failure",
+      "expected_citation": "[KB-03]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-03]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-03]",
+          "id": "database-connect-failure",
+          "score": 12.32,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-02]",
+          "id": "work-process-startup-failure",
+          "score": 8.959,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-22]",
+          "id": "user-logon-problems",
+          "score": 7.648,
+          "coverage": 0.571
+        }
+      ],
+      "sources": [
+        "[KB-03]",
+        "[KB-02]"
+      ],
+      "elapsed_ms": 16.33,
+      "passed": true
+    },
+    {
+      "question": "DBACOCKPIT shows database connection failed and SM21 has connection errors",
+      "type": "curated",
+      "expected": "database-connect-failure",
+      "expected_citation": "[KB-03]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "Medium",
+      "primary_source": "[KB-03]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-03]",
+          "id": "database-connect-failure",
+          "score": 7.105,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-12]",
+          "id": "update-terminations",
+          "score": 6.178,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 5.731,
+          "coverage": 1.0
+        }
+      ],
+      "sources": [
+        "[KB-03]",
+        "[KB-12]"
+      ],
+      "elapsed_ms": 10.64,
+      "passed": true
+    },
+    {
+      "question": "ST03N shows DB time dominates response time after a data load",
+      "type": "curated",
+      "expected": "database-performance-slow",
+      "expected_citation": "[KB-09]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-09]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-09]",
+          "id": "database-performance-slow",
+          "score": 13.598,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 10.797,
+          "coverage": 0.571
+        },
+        {
+          "citation": "[KB-05]",
+          "id": "work-process-backlog",
+          "score": 7.243,
+          "coverage": 0.571
+        }
+      ],
+      "sources": [
+        "[KB-09]",
+        "[KB-04]"
+      ],
+      "elapsed_ms": 16.82,
+      "passed": true
+    },
+    {
+      "question": "A report is slow in the database and DBACOCKPIT shows expensive SQL",
+      "type": "curated",
+      "expected": "database-performance-slow",
+      "expected_citation": "[KB-09]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-09]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-09]",
+          "id": "database-performance-slow",
+          "score": 14.723,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 11.807,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-24]",
+          "id": "hana-sql-performance",
+          "score": 11.989,
+          "coverage": 0.833
+        }
+      ],
+      "sources": [
+        "[KB-09]",
+        "[KB-04]"
+      ],
+      "elapsed_ms": 12.86,
+      "passed": true
+    },
+    {
+      "question": "PRD is hanging for all users and response times are extremely high",
+      "type": "curated",
+      "expected": "system-hang-performance",
+      "expected_citation": "[KB-04]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-04]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 13.899,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-06]",
+          "id": "high-cpu-usage",
+          "score": 7.586,
+          "coverage": 0.571
+        },
+        {
+          "citation": "[KB-07]",
+          "id": "memory-pressure-abap",
+          "score": 5.433,
+          "coverage": 0.429
+        }
+      ],
+      "sources": [
+        "[KB-04]"
+      ],
+      "elapsed_ms": 16.44,
+      "passed": true
+    },
+    {
+      "question": "Everything is slow since this morning and no single user or report stands out",
+      "type": "curated",
+      "expected": "system-hang-performance",
+      "expected_citation": "[KB-04]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "Medium",
+      "primary_source": "[KB-04]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 7.627,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-09]",
+          "id": "database-performance-slow",
+          "score": 6.041,
+          "coverage": 0.667
+        },
+        {
+          "citation": "[KB-24]",
+          "id": "hana-sql-performance",
+          "score": 3.764,
+          "coverage": 0.333
+        }
+      ],
+      "sources": [
+        "[KB-04]",
+        "[KB-09]"
+      ],
+      "elapsed_ms": 11.51,
+      "passed": true
+    },
+    {
+      "question": "Dispatcher queue is building up and SM66 shows no free dialog work processes",
+      "type": "curated",
+      "expected": "work-process-backlog",
+      "expected_citation": "[KB-05]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-05]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-05]",
+          "id": "work-process-backlog",
+          "score": 16.156,
+          "coverage": 0.875
+        },
+        {
+          "citation": "[KB-02]",
+          "id": "work-process-startup-failure",
+          "score": 11.742,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-14]",
+          "id": "background-job-not-running",
+          "score": 8.846,
+          "coverage": 0.75
+        }
+      ],
+      "sources": [
+        "[KB-05]",
+        "[KB-02]"
+      ],
+      "elapsed_ms": 13.92,
+      "passed": true
+    },
+    {
+      "question": "Users wait a long time in the dispatcher queue during peak hours",
+      "type": "curated",
+      "expected": "work-process-backlog",
+      "expected_citation": "[KB-05]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-05]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-05]",
+          "id": "work-process-backlog",
+          "score": 17.757,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-09]",
+          "id": "database-performance-slow",
+          "score": 9.883,
+          "coverage": 0.556
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 8.529,
+          "coverage": 0.556
+        }
+      ],
+      "sources": [
+        "[KB-05]"
+      ],
+      "elapsed_ms": 19.45,
+      "passed": true
+    },
+    {
+      "question": "ST06 shows 100% CPU on the SAP application server. How do I find what is consuming it?",
+      "type": "curated",
+      "expected": "high-cpu-usage",
+      "expected_citation": "[KB-06]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-06]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-06]",
+          "id": "high-cpu-usage",
+          "score": 18.035,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 9.27,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-07]",
+          "id": "memory-pressure-abap",
+          "score": 9.196,
+          "coverage": 0.75
+        }
+      ],
+      "sources": [
+        "[KB-06]",
+        "[DS:row_00008]"
+      ],
+      "elapsed_ms": 25.21,
+      "passed": true
+    },
+    {
+      "question": "CPU consumption on the HANA host is very high. Which sessions or jobs are responsible?",
+      "type": "curated",
+      "expected": "high-cpu-usage",
+      "expected_citation": "[KB-06]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-06]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-06]",
+          "id": "high-cpu-usage",
+          "score": 17.464,
+          "coverage": 0.875
+        },
+        {
+          "citation": "[KB-08]",
+          "id": "memory-pressure-hana",
+          "score": 13.788,
+          "coverage": 0.875
+        },
+        {
+          "citation": "[KB-07]",
+          "id": "memory-pressure-abap",
+          "score": 9.583,
+          "coverage": 0.75
+        }
+      ],
+      "sources": [
+        "[KB-06]",
+        "[KB-08]",
+        "[DS:row_00049]"
+      ],
+      "elapsed_ms": 17.42,
+      "passed": true
+    },
+    {
+      "question": "ABAP application server is running out of memory and users get TSV_TNEW dumps",
+      "type": "curated",
+      "expected": "memory-pressure-abap",
+      "expected_citation": "[KB-07]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-07]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-07]",
+          "id": "memory-pressure-abap",
+          "score": 21.846,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-11]",
+          "id": "abap-short-dumps",
+          "score": 18.327,
+          "coverage": 0.7
+        },
+        {
+          "citation": "[KB-12]",
+          "id": "update-terminations",
+          "score": 7.231,
+          "coverage": 0.6
+        }
+      ],
+      "sources": [
+        "[KB-07]",
+        "[KB-11]"
+      ],
+      "elapsed_ms": 23.49,
+      "passed": true
+    },
+    {
+      "question": "ST02 shows buffer swaps and OS memory is nearly exhausted on the application server",
+      "type": "curated",
+      "expected": "memory-pressure-abap",
+      "expected_citation": "[KB-07]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-07]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-07]",
+          "id": "memory-pressure-abap",
+          "score": 18.743,
+          "coverage": 0.778
+        },
+        {
+          "citation": "[KB-10]",
+          "id": "locks-enqueue",
+          "score": 5.904,
+          "coverage": 0.444
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 4.788,
+          "coverage": 0.444
+        }
+      ],
+      "sources": [
+        "[KB-07]"
+      ],
+      "elapsed_ms": 90.14,
+      "passed": true
+    },
+    {
+      "question": "SM12 shows a lock blocking several users. How do I identify the owner?",
+      "type": "curated",
+      "expected": "locks-enqueue",
+      "expected_citation": "[KB-10]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-10]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-10]",
+          "id": "locks-enqueue",
+          "score": 10.585,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-16]",
+          "id": "transport-import-failure",
+          "score": 7.298,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 6.877,
+          "coverage": 0.714
+        }
+      ],
+      "sources": [
+        "[KB-10]"
+      ],
+      "elapsed_ms": 14.36,
+      "passed": true
+    },
+    {
+      "question": "Lock table is filling up and SM21 shows enqueue problems",
+      "type": "curated",
+      "expected": "locks-enqueue",
+      "expected_citation": "[KB-10]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-10]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-10]",
+          "id": "locks-enqueue",
+          "score": 11.839,
+          "coverage": 0.8
+        },
+        {
+          "citation": "[KB-16]",
+          "id": "transport-import-failure",
+          "score": 6.158,
+          "coverage": 0.6
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 3.942,
+          "coverage": 0.6
+        }
+      ],
+      "sources": [
+        "[KB-10]"
+      ],
+      "elapsed_ms": 9.46,
+      "passed": true
+    },
+    {
+      "question": "HANA cockpit fires memory alerts and host memory is nearly full",
+      "type": "curated",
+      "expected": "memory-pressure-hana",
+      "expected_citation": "[KB-08]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-08]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-08]",
+          "id": "memory-pressure-hana",
+          "score": 11.589,
+          "coverage": 0.625
+        },
+        {
+          "citation": "[KB-06]",
+          "id": "high-cpu-usage",
+          "score": 8.321,
+          "coverage": 0.5
+        },
+        {
+          "citation": "[KB-25]",
+          "id": "hana-system-replication",
+          "score": 8.103,
+          "coverage": 0.5
+        }
+      ],
+      "sources": [
+        "[KB-08]"
+      ],
+      "elapsed_ms": 14.37,
+      "passed": true
+    },
+    {
+      "question": "HANA indexserver has very high memory consumption. How do I investigate it with the DBA?",
+      "type": "curated",
+      "expected": "memory-pressure-hana",
+      "expected_citation": "[KB-08]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-08]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-08]",
+          "id": "memory-pressure-hana",
+          "score": 15.287,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-06]",
+          "id": "high-cpu-usage",
+          "score": 10.896,
+          "coverage": 0.571
+        },
+        {
+          "citation": "[KB-07]",
+          "id": "memory-pressure-abap",
+          "score": 8.535,
+          "coverage": 0.571
+        }
+      ],
+      "sources": [
+        "[KB-08]",
+        "[DS:row_00009]"
+      ],
+      "elapsed_ms": 12.89,
+      "passed": true
+    },
+    {
+      "question": "HANA SQL plan cache shows an expensive statement after a statistics update",
+      "type": "curated",
+      "expected": "hana-sql-performance",
+      "expected_citation": "[KB-24]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-24]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-24]",
+          "id": "hana-sql-performance",
+          "score": 27.238,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-09]",
+          "id": "database-performance-slow",
+          "score": 22.917,
+          "coverage": 0.875
+        },
+        {
+          "citation": "[KB-06]",
+          "id": "high-cpu-usage",
+          "score": 13.229,
+          "coverage": 0.625
+        }
+      ],
+      "sources": [
+        "[KB-24]",
+        "[KB-09]",
+        "[DS:row_00157]",
+        "[DS:row_00155]"
+      ],
+      "elapsed_ms": 16.09,
+      "passed": true
+    },
+    {
+      "question": "A HANA report is slow because of expensive SQL. How do I analyze it with the DBA?",
+      "type": "curated",
+      "expected": "hana-sql-performance",
+      "expected_citation": "[KB-24]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-24]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-24]",
+          "id": "hana-sql-performance",
+          "score": 18.193,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-09]",
+          "id": "database-performance-slow",
+          "score": 16.266,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 12.06,
+          "coverage": 0.857
+        }
+      ],
+      "sources": [
+        "[KB-24]",
+        "[KB-09]"
+      ],
+      "elapsed_ms": 11.18,
+      "passed": true
+    },
+    {
+      "question": "HANA System Replication lag is growing and the secondary disk is filling up",
+      "type": "curated",
+      "expected": "hana-system-replication",
+      "expected_citation": "[KB-25]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-25]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-25]",
+          "id": "hana-system-replication",
+          "score": 24.969,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-08]",
+          "id": "memory-pressure-hana",
+          "score": 7.999,
+          "coverage": 0.5
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 3.96,
+          "coverage": 0.375
+        }
+      ],
+      "sources": [
+        "[KB-25]"
+      ],
+      "elapsed_ms": 17.87,
+      "passed": true
+    },
+    {
+      "question": "HSR status shows the secondary system is not in sync after network maintenance",
+      "type": "curated",
+      "expected": "hana-system-replication",
+      "expected_citation": "[KB-25]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-25]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-25]",
+          "id": "hana-system-replication",
+          "score": 24.206,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 4.818,
+          "coverage": 0.571
+        },
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 3.719,
+          "coverage": 0.429
+        }
+      ],
+      "sources": [
+        "[KB-25]",
+        "[DS:row_03871]",
+        "[DS:row_03778]"
+      ],
+      "elapsed_ms": 16.92,
+      "passed": true
+    },
+    {
+      "question": "Many users report short dumps in ST22 after the latest transport",
+      "type": "curated",
+      "expected": "abap-short-dumps",
+      "expected_citation": "[KB-11]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-11]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-11]",
+          "id": "abap-short-dumps",
+          "score": 13.242,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-07]",
+          "id": "memory-pressure-abap",
+          "score": 10.949,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-16]",
+          "id": "transport-import-failure",
+          "score": 9.533,
+          "coverage": 0.571
+        }
+      ],
+      "sources": [
+        "[KB-11]",
+        "[KB-07]"
+      ],
+      "elapsed_ms": 12.83,
+      "passed": true
+    },
+    {
+      "question": "DBIF_RSQL dump occurs in a custom Z program during posting",
+      "type": "curated",
+      "expected": "abap-short-dumps",
+      "expected_citation": "[KB-11]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-11]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-11]",
+          "id": "abap-short-dumps",
+          "score": 22.567,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-13]",
+          "id": "background-job-cancelled",
+          "score": 6.996,
+          "coverage": 0.375
+        },
+        {
+          "citation": "[KB-20]",
+          "id": "idoc-processing-error",
+          "score": 6.666,
+          "coverage": 0.25
+        }
+      ],
+      "sources": [
+        "[KB-11]"
+      ],
+      "elapsed_ms": 13.43,
+      "passed": true
+    },
+    {
+      "question": "SM13 shows update terminations after goods receipt postings",
+      "type": "curated",
+      "expected": "update-terminations",
+      "expected_citation": "[KB-12]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-12]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-12]",
+          "id": "update-terminations",
+          "score": 14.983,
+          "coverage": 0.667
+        },
+        {
+          "citation": "[KB-04]",
+          "id": "system-hang-performance",
+          "score": 4.588,
+          "coverage": 0.333
+        },
+        {
+          "citation": "[KB-26]",
+          "id": "collecting-evidence-for-sap-support",
+          "score": 3.729,
+          "coverage": 0.167
+        }
+      ],
+      "sources": [
+        "[KB-12]"
+      ],
+      "elapsed_ms": 8.58,
+      "passed": true
+    },
+    {
+      "question": "Update queue is stuck and SM21 has errors from update work processes",
+      "type": "curated",
+      "expected": "update-terminations",
+      "expected_citation": "[KB-12]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-12]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-12]",
+          "id": "update-terminations",
+          "score": 11.586,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-19]",
+          "id": "trfc-qrfc-queue-errors",
+          "score": 9.058,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-05]",
+          "id": "work-process-backlog",
+          "score": 8.432,
+          "coverage": 0.857
+        }
+      ],
+      "sources": [
+        "[KB-12]",
+        "[KB-19]"
+      ],
+      "elapsed_ms": 11.91,
+      "passed": true
+    },
+    {
+      "question": "A scheduled background job shows Cancelled in SM37 and I need the root cause",
+      "type": "curated",
+      "expected": "background-job-cancelled",
+      "expected_citation": "[KB-13]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-13]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-13]",
+          "id": "background-job-cancelled",
+          "score": 19.823,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-14]",
+          "id": "background-job-not-running",
+          "score": 11.636,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-26]",
+          "id": "collecting-evidence-for-sap-support",
+          "score": 6.844,
+          "coverage": 0.571
+        }
+      ],
+      "sources": [
+        "[KB-13]"
+      ],
+      "elapsed_ms": 10.41,
+      "passed": true
+    },
+    {
+      "question": "The nightly batch job failed in SM37. Where do I look first?",
+      "type": "curated",
+      "expected": "background-job-cancelled",
+      "expected_citation": "[KB-13]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "Medium",
+      "primary_source": "[KB-13]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-13]",
+          "id": "background-job-cancelled",
+          "score": 9.171,
+          "coverage": 0.8
+        },
+        {
+          "citation": "[KB-14]",
+          "id": "background-job-not-running",
+          "score": 7.608,
+          "coverage": 0.6
+        },
+        {
+          "citation": "[KB-06]",
+          "id": "high-cpu-usage",
+          "score": 4.341,
+          "coverage": 0.6
+        }
+      ],
+      "sources": [
+        "[KB-13]",
+        "[KB-14]"
+      ],
+      "elapsed_ms": 7.87,
+      "passed": true
+    },
+    {
+      "question": "A released job is stuck in Scheduled status and never runs",
+      "type": "curated",
+      "expected": "background-job-not-running",
+      "expected_citation": "[KB-14]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-14]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-14]",
+          "id": "background-job-not-running",
+          "score": 17.291,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-13]",
+          "id": "background-job-cancelled",
+          "score": 6.284,
+          "coverage": 0.286
+        },
+        {
+          "citation": "[KB-19]",
+          "id": "trfc-qrfc-queue-errors",
+          "score": 4.932,
+          "coverage": 0.429
+        }
+      ],
+      "sources": [
+        "[KB-14]"
+      ],
+      "elapsed_ms": 11.43,
+      "passed": true
+    },
+    {
+      "question": "Job stays Ready in SM37 because batch work processes are busy or operation mode lacks batch",
+      "type": "curated",
+      "expected": "background-job-not-running",
+      "expected_citation": "[KB-14]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-14]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-14]",
+          "id": "background-job-not-running",
+          "score": 30.403,
+          "coverage": 0.909
+        },
+        {
+          "citation": "[KB-05]",
+          "id": "work-process-backlog",
+          "score": 13.801,
+          "coverage": 0.545
+        },
+        {
+          "citation": "[KB-06]",
+          "id": "high-cpu-usage",
+          "score": 10.995,
+          "coverage": 0.636
+        }
+      ],
+      "sources": [
+        "[KB-14]"
+      ],
+      "elapsed_ms": 15.41,
+      "passed": true
+    },
+    {
+      "question": "SP01 output request is stuck in processing and nothing prints",
+      "type": "curated",
+      "expected": "spool-printing-failure",
+      "expected_citation": "[KB-15]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-15]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-15]",
+          "id": "spool-printing-failure",
+          "score": 17.471,
+          "coverage": 0.571
+        },
+        {
+          "citation": "[KB-13]",
+          "id": "background-job-cancelled",
+          "score": 5.86,
+          "coverage": 0.286
+        },
+        {
+          "citation": "[KB-19]",
+          "id": "trfc-qrfc-queue-errors",
+          "score": 5.796,
+          "coverage": 0.286
+        }
+      ],
+      "sources": [
+        "[KB-15]"
+      ],
+      "elapsed_ms": 10.73,
+      "passed": true
+    },
+    {
+      "question": "Users cannot print to a network printer from SAP although the SPAD device looks correct",
+      "type": "curated",
+      "expected": "spool-printing-failure",
+      "expected_citation": "[KB-15]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-15]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-15]",
+          "id": "spool-printing-failure",
+          "score": 30.508,
+          "coverage": 0.818
+        },
+        {
+          "citation": "[KB-22]",
+          "id": "user-logon-problems",
+          "score": 9.167,
+          "coverage": 0.455
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 6.406,
+          "coverage": 0.455
+        }
+      ],
+      "sources": [
+        "[KB-15]"
+      ],
+      "elapsed_ms": 19.14,
+      "passed": true
+    },
+    {
+      "question": "Import queue in STMS returns RC 8 and the transport log shows errors",
+      "type": "curated",
+      "expected": "transport-import-failure",
+      "expected_citation": "[KB-16]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-16]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-16]",
+          "id": "transport-import-failure",
+          "score": 21.756,
+          "coverage": 0.875
+        },
+        {
+          "citation": "[KB-17]",
+          "id": "transport-release-export-failure",
+          "score": 16.502,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-26]",
+          "id": "collecting-evidence-for-sap-support",
+          "score": 5.102,
+          "coverage": 0.25
+        }
+      ],
+      "sources": [
+        "[KB-16]",
+        "[KB-17]",
+        "[DS:row_01382]"
+      ],
+      "elapsed_ms": 14.77,
+      "passed": true
+    },
+    {
+      "question": "A transport import fails during DDIC activation in QAS",
+      "type": "curated",
+      "expected": "transport-import-failure",
+      "expected_citation": "[KB-16]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-16]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-16]",
+          "id": "transport-import-failure",
+          "score": 26.182,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-17]",
+          "id": "transport-release-export-failure",
+          "score": 9.621,
+          "coverage": 0.429
+        },
+        {
+          "citation": "[KB-23]",
+          "id": "ssl-tls-errors",
+          "score": 4.69,
+          "coverage": 0.286
+        }
+      ],
+      "sources": [
+        "[KB-16]"
+      ],
+      "elapsed_ms": 11.63,
+      "passed": true
+    },
+    {
+      "question": "SE09 says the request cannot be released and export fails",
+      "type": "curated",
+      "expected": "transport-release-export-failure",
+      "expected_citation": "[KB-17]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-17]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-17]",
+          "id": "transport-release-export-failure",
+          "score": 24.682,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-15]",
+          "id": "spool-printing-failure",
+          "score": 7.899,
+          "coverage": 0.429
+        },
+        {
+          "citation": "[KB-16]",
+          "id": "transport-import-failure",
+          "score": 5.657,
+          "coverage": 0.286
+        }
+      ],
+      "sources": [
+        "[KB-17]"
+      ],
+      "elapsed_ms": 11.62,
+      "passed": true
+    },
+    {
+      "question": "Transport request is partially released and the cofile is missing in the transport directory",
+      "type": "curated",
+      "expected": "transport-release-export-failure",
+      "expected_citation": "[KB-17]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-17]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-17]",
+          "id": "transport-release-export-failure",
+          "score": 27.373,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-16]",
+          "id": "transport-import-failure",
+          "score": 19.078,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-14]",
+          "id": "background-job-not-running",
+          "score": 5.081,
+          "coverage": 0.143
+        }
+      ],
+      "sources": [
+        "[KB-17]"
+      ],
+      "elapsed_ms": 11.49,
+      "passed": true
+    },
+    {
+      "question": "SM59 connection test fails with connection refused after a firewall change",
+      "type": "curated",
+      "expected": "rfc-connection-failure",
+      "expected_citation": "[KB-18]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-18]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 15.328,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 11.334,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-03]",
+          "id": "database-connect-failure",
+          "score": 8.785,
+          "coverage": 0.714
+        }
+      ],
+      "sources": [
+        "[KB-18]",
+        "[KB-01]"
+      ],
+      "elapsed_ms": 12.38,
+      "passed": true
+    },
+    {
+      "question": "RFC destination fails with a logon error after a user password change",
+      "type": "curated",
+      "expected": "rfc-connection-failure",
+      "expected_citation": "[KB-18]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-18]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 16.305,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-03]",
+          "id": "database-connect-failure",
+          "score": 9.339,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-22]",
+          "id": "user-logon-problems",
+          "score": 9.992,
+          "coverage": 0.5
+        }
+      ],
+      "sources": [
+        "[KB-18]",
+        "[DS:row_01370]",
+        "[DS:row_00367]"
+      ],
+      "elapsed_ms": 18.51,
+      "passed": true
+    },
+    {
+      "question": "SM58 has tRFC errors and entries are waiting for a destination",
+      "type": "curated",
+      "expected": "trfc-qrfc-queue-errors",
+      "expected_citation": "[KB-19]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-19]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-19]",
+          "id": "trfc-qrfc-queue-errors",
+          "score": 16.384,
+          "coverage": 0.833
+        },
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 10.822,
+          "coverage": 0.667
+        },
+        {
+          "citation": "[KB-20]",
+          "id": "idoc-processing-error",
+          "score": 7.16,
+          "coverage": 0.5
+        }
+      ],
+      "sources": [
+        "[KB-19]"
+      ],
+      "elapsed_ms": 9.68,
+      "passed": true
+    },
+    {
+      "question": "SMQ2 inbound queue is stuck with an LUW in error",
+      "type": "curated",
+      "expected": "trfc-qrfc-queue-errors",
+      "expected_citation": "[KB-19]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-19]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-19]",
+          "id": "trfc-qrfc-queue-errors",
+          "score": 21.214,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-20]",
+          "id": "idoc-processing-error",
+          "score": 11.062,
+          "coverage": 0.667
+        },
+        {
+          "citation": "[KB-12]",
+          "id": "update-terminations",
+          "score": 5.774,
+          "coverage": 0.5
+        }
+      ],
+      "sources": [
+        "[KB-19]"
+      ],
+      "elapsed_ms": 9.76,
+      "passed": true
+    },
+    {
+      "question": "Inbound IDoc shows an error in WE02 and the application document was not posted",
+      "type": "curated",
+      "expected": "idoc-processing-error",
+      "expected_citation": "[KB-20]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-20]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-20]",
+          "id": "idoc-processing-error",
+          "score": 24.917,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-19]",
+          "id": "trfc-qrfc-queue-errors",
+          "score": 11.442,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 4.929,
+          "coverage": 0.571
+        }
+      ],
+      "sources": [
+        "[KB-20]"
+      ],
+      "elapsed_ms": 12.91,
+      "passed": true
+    },
+    {
+      "question": "Outbound IDocs are not leaving because the partner profile or port is misconfigured",
+      "type": "curated",
+      "expected": "idoc-processing-error",
+      "expected_citation": "[KB-20]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-20]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-20]",
+          "id": "idoc-processing-error",
+          "score": 19.369,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 5.425,
+          "coverage": 0.286
+        },
+        {
+          "citation": "[KB-19]",
+          "id": "trfc-qrfc-queue-errors",
+          "score": 3.975,
+          "coverage": 0.143
+        }
+      ],
+      "sources": [
+        "[KB-20]"
+      ],
+      "elapsed_ms": 10.74,
+      "passed": true
+    },
+    {
+      "question": "User gets a missing authorization in SU53 when running a custom transaction",
+      "type": "curated",
+      "expected": "authorization-failures",
+      "expected_citation": "[KB-21]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-21]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-21]",
+          "id": "authorization-failures",
+          "score": 17.258,
+          "coverage": 0.875
+        },
+        {
+          "citation": "[KB-22]",
+          "id": "user-logon-problems",
+          "score": 9.667,
+          "coverage": 0.5
+        },
+        {
+          "citation": "[KB-20]",
+          "id": "idoc-processing-error",
+          "score": 6.032,
+          "coverage": 0.625
+        }
+      ],
+      "sources": [
+        "[KB-21]"
+      ],
+      "elapsed_ms": 15.48,
+      "passed": true
+    },
+    {
+      "question": "Authorization trace shows missing fields after a role change",
+      "type": "curated",
+      "expected": "authorization-failures",
+      "expected_citation": "[KB-21]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-21]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-21]",
+          "id": "authorization-failures",
+          "score": 14.344,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-13]",
+          "id": "background-job-cancelled",
+          "score": 5.203,
+          "coverage": 0.5
+        },
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 3.873,
+          "coverage": 0.667
+        }
+      ],
+      "sources": [
+        "[KB-21]",
+        "[DS:row_03307]",
+        "[DS:row_00771]"
+      ],
+      "elapsed_ms": 16.51,
+      "passed": true
+    },
+    {
+      "question": "One user is locked out of SAP after failed logon attempts",
+      "type": "curated",
+      "expected": "user-logon-problems",
+      "expected_citation": "[KB-22]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-22]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-22]",
+          "id": "user-logon-problems",
+          "score": 14.928,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 9.447,
+          "coverage": 0.857
+        },
+        {
+          "citation": "[KB-03]",
+          "id": "database-connect-failure",
+          "score": 6.154,
+          "coverage": 0.714
+        }
+      ],
+      "sources": [
+        "[KB-22]"
+      ],
+      "elapsed_ms": 17.7,
+      "passed": true
+    },
+    {
+      "question": "User cannot log on with SSO although password logon works for other users",
+      "type": "curated",
+      "expected": "user-logon-problems",
+      "expected_citation": "[KB-22]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-22]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-22]",
+          "id": "user-logon-problems",
+          "score": 22.511,
+          "coverage": 0.889
+        },
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 11.07,
+          "coverage": 0.556
+        },
+        {
+          "citation": "[KB-03]",
+          "id": "database-connect-failure",
+          "score": 8.995,
+          "coverage": 0.556
+        }
+      ],
+      "sources": [
+        "[KB-22]"
+      ],
+      "elapsed_ms": 17.75,
+      "passed": true
+    },
+    {
+      "question": "ICM HTTPS handshake fails because the certificate expired",
+      "type": "curated",
+      "expected": "ssl-tls-errors",
+      "expected_citation": "[KB-23]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-23]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-23]",
+          "id": "ssl-tls-errors",
+          "score": 27.302,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 6.128,
+          "coverage": 0.5
+        },
+        {
+          "citation": "[KB-22]",
+          "id": "user-logon-problems",
+          "score": 6.152,
+          "coverage": 0.333
+        }
+      ],
+      "sources": [
+        "[KB-23]"
+      ],
+      "elapsed_ms": 9.83,
+      "passed": true
+    },
+    {
+      "question": "RFC over TLS fails with a certificate chain error after the partner renewed its certificate",
+      "type": "curated",
+      "expected": "ssl-tls-errors",
+      "expected_citation": "[KB-23]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-23]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-23]",
+          "id": "ssl-tls-errors",
+          "score": 17.103,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-18]",
+          "id": "rfc-connection-failure",
+          "score": 11.447,
+          "coverage": 0.75
+        },
+        {
+          "citation": "[KB-20]",
+          "id": "idoc-processing-error",
+          "score": 7.665,
+          "coverage": 0.375
+        }
+      ],
+      "sources": [
+        "[KB-23]"
+      ],
+      "elapsed_ms": 11.49,
+      "passed": true
+    },
+    {
+      "question": "What logs and details should I collect before opening an SAP incident for a Basis issue?",
+      "type": "curated",
+      "expected": "collecting-evidence-for-sap-support",
+      "expected_citation": "[KB-26]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-26]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-26]",
+          "id": "collecting-evidence-for-sap-support",
+          "score": 17.518,
+          "coverage": 1.0
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 7.403,
+          "coverage": 0.714
+        },
+        {
+          "citation": "[KB-11]",
+          "id": "abap-short-dumps",
+          "score": 5.723,
+          "coverage": 0.571
+        }
+      ],
+      "sources": [
+        "[KB-26]"
+      ],
+      "elapsed_ms": 15.12,
+      "passed": true
+    },
+    {
+      "question": "How do I prepare a timeline and evidence package for SAP Support?",
+      "type": "curated",
+      "expected": "collecting-evidence-for-sap-support",
+      "expected_citation": "[KB-26]",
+      "rank_in_curated_top5": 1,
+      "retrieval_top1_correct": true,
+      "retrieval_top3_correct": true,
+      "grounded": true,
+      "confidence": "High",
+      "primary_source": "[KB-26]",
+      "primary_matches_expected": true,
+      "top_curated": [
+        {
+          "citation": "[KB-26]",
+          "id": "collecting-evidence-for-sap-support",
+          "score": 13.32,
+          "coverage": 0.833
+        },
+        {
+          "citation": "[KB-01]",
+          "id": "system-down-logon",
+          "score": 6.644,
+          "coverage": 0.667
+        },
+        {
+          "citation": "[KB-11]",
+          "id": "abap-short-dumps",
+          "score": 6.305,
+          "coverage": 0.667
+        }
+      ],
+      "sources": [
+        "[KB-26]"
+      ],
+      "elapsed_ms": 13.85,
+      "passed": true
+    },
+    {
+      "question": "What is the best recipe for chocolate cake?",
+      "type": "out_of_scope",
+      "expected": null,
+      "expected_citation": null,
+      "rank_in_curated_top5": null,
+      "retrieval_top1_correct": false,
+      "retrieval_top3_correct": false,
+      "grounded": false,
+      "confidence": "None",
+      "primary_source": null,
+      "primary_matches_expected": false,
+      "top_curated": [],
+      "sources": [],
+      "elapsed_ms": 6.53,
+      "passed": true
+    },
+    {
+      "question": "Who won the football match yesterday?",
+      "type": "out_of_scope",
+      "expected": null,
+      "expected_citation": null,
+      "rank_in_curated_top5": null,
+      "retrieval_top1_correct": false,
+      "retrieval_top3_correct": false,
+      "grounded": false,
+      "confidence": "None",
+      "primary_source": null,
+      "primary_matches_expected": false,
+      "top_curated": [
+        {
+          "citation": "[KB-21]",
+          "id": "authorization-failures",
+          "score": 3.007,
+          "coverage": 0.333
+        }
+      ],
+      "sources": [],
+      "elapsed_ms": 5.46,
+      "passed": true
+    },
+    {
+      "question": "Write me a poem about clouds",
+      "type": "out_of_scope",
+      "expected": null,
+      "expected_citation": null,
+      "rank_in_curated_top5": null,
+      "retrieval_top1_correct": false,
+      "retrieval_top3_correct": false,
+      "grounded": false,
+      "confidence": "None",
+      "primary_source": null,
+      "primary_matches_expected": false,
+      "top_curated": [
+        {
+          "citation": "[KB-17]",
+          "id": "transport-release-export-failure",
+          "score": 2.931,
+          "coverage": 0.333
+        }
+      ],
+      "sources": [],
+      "elapsed_ms": 5.62,
+      "passed": true
+    },
+    {
+      "question": "What is the capital of France?",
+      "type": "out_of_scope",
+      "expected": null,
+      "expected_citation": null,
+      "rank_in_curated_top5": null,
+      "retrieval_top1_correct": false,
+      "retrieval_top3_correct": false,
+      "grounded": false,
+      "confidence": "None",
+      "primary_source": null,
+      "primary_matches_expected": false,
+      "top_curated": [],
+      "sources": [],
+      "elapsed_ms": 3.82,
+      "passed": true
+    },
+    {
+      "question": "Tell me a joke about programmers",
+      "type": "out_of_scope",
+      "expected": null,
+      "expected_citation": null,
+      "rank_in_curated_top5": null,
+      "retrieval_top1_correct": false,
+      "retrieval_top3_correct": false,
+      "grounded": false,
+      "confidence": "None",
+      "primary_source": null,
+      "primary_matches_expected": false,
+      "top_curated": [],
+      "sources": [],
+      "elapsed_ms": 4.22,
+      "passed": true
+    },
+    {
+      "question": "How do I bake sourdough bread at home?",
+      "type": "out_of_scope",
+      "expected": null,
+      "expected_citation": null,
+      "rank_in_curated_top5": null,
+      "retrieval_top1_correct": false,
+      "retrieval_top3_correct": false,
+      "grounded": false,
+      "confidence": "None",
+      "primary_source": null,
+      "primary_matches_expected": false,
+      "top_curated": [],
+      "sources": [],
+      "elapsed_ms": 6.27,
+      "passed": true
+    }
+  ]
+}
