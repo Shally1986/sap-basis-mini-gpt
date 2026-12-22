@@ -168,3 +168,8 @@ Date: 2026-12-22 · Hardware: single 8 GB NVIDIA GPU
 - Added `gguf>=0.19` to `[dev]` and a `[gguf]` extra; `.gitignore` allows only `models/clean_mini/*.gguf`.
 - Tests added (`tests/test_gguf.py`): committed file size/SHA-256; GGUF architecture/geometry/tokenizer/chat-template metadata; all 56 tensors match `best.pt` with no RoPE permutation (F16 matrices exact after F16 cast, F32 norms exact); re-export to a temp path is byte-identical. Total suite now **23 tests**.
 - Updated `models/clean_mini/README.md`, `README.md`, `docs/{deployment,evaluation,model_card,runbook,setup}.md`, slides/deck (GGUF + llama.cpp run instructions), and added the GGUF asset to GitHub Release `v0.3.0`.
+- Commits pushed to `main`:
+  1. `b5a95f9` feat: add llama.cpp GGUF export and validation for clean model
+  2. `664940b` docs: document GGUF/llama.cpp usage and update deck
+- GitHub Actions CI run **51060671850** passed in **1m 2s** (23 tests including GGUF metadata, tensor parity with `best.pt`, and byte-identical re-export; lint + ruff).
+- GitHub Release **v0.3.0** updated (https://github.com/Shally1986/sap-basis-mini-gpt/releases/tag/v0.3.0): added asset `basis-mini-clean-mini-f16.gguf` (10,763,392 bytes; Release digest `sha256:990398f8…` matches local SHA-256), notes now describe PyTorch + GGUF usage/validation. Download: https://github.com/Shally1986/sap-basis-mini-gpt/releases/download/v0.3.0/basis-mini-clean-mini-f16.gguf. A follow-up docs commit records this publication/CI note.
