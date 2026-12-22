@@ -120,4 +120,12 @@ Date: 2026-12-22 · Hardware: single 8 GB NVIDIA GPU
 - Reporting: rewrote `src/basisllm/reporting.py` for v2 + v1 archive + synthetic eval + retrieval metrics → `reports/summary.json`, `training_curves.png`, `model_comparison.png`, `data_overview.png`, `results_overview.png`.
 - Demo (`app.py`) rewritten as layout A: primary retrieval-grounded answer + status + sources; example dropdown; separate accordion for tiny-LLM v2 note marked unverified; verified in browser (SM37 question → KB-13 answer with SM37/ST22/SM21 checks + sources; tiny panel generated separately). Screenshots saved to `reports/figures/demo_screenshot.png` and `demo_sources.png`; v1 screenshots archived in `reports/v1/`.
 - Tests: 17 passing (`test_retrieval.py`, `test_synthetic.py` added); ruff clean.
-- Docs and deck updated for v2 (README, data/model cards, architecture, evaluation, setup, runbook, this log, slides). v2 commits pushed; CI verified (see final section).
+- Docs and deck updated for v2 (README, data/model cards, architecture, evaluation, setup, runbook, this log, slides; deck grew to 19 slides and was rendered/visually checked with PowerPoint).
+- v2 commits pushed to `main`:
+  1. `c831100` feat: add curated Basis knowledge base, retrieval helper, and retrieval eval
+  2. `94cf235` feat: add validated synthetic Q&A dataset and generator
+  3. `cece162` feat: retrain tiny LLMs on full data + synthetic Q&A; add v2 reports
+  4. `6356f9b` feat: rebuild local demo as Layout A (grounded answer + tiny LLM panel)
+  5. `996066d` docs: update documentation and process deck for v2 combined approach
+- GitHub Actions CI run **51048763996** passed in **49 s** (checkout, CPU PyTorch, project install, ruff, 17 pytest tests). Only annotation: Node.js 20 deprecation warning for pinned action versions. Repo: https://github.com/Shally1986/sap-basis-mini-gpt
+- A follow-up docs commit records these v2 publication/CI details.
