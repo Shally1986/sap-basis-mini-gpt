@@ -1,15 +1,21 @@
-"""Local Gradio demo for BasisMini.
+"""Local demo: retrieval-grounded SAP Basis helper + separate experimental tiny-LLM panel.
+
+Layout A:
+  * Primary answer: deterministic, citation-backed answer composed from curated Basis cards
+    and/or local dataset excerpts via BM25 retrieval. No LLM-generated facts.
+  * Secondary panel: the from-scratch tiny LLM note, clearly labelled experimental/unverified
+    and never used to construct or modify the grounded answer.
 
 Usage:
     python app.py
-    python app.py --checkpoint checkpoints/base/best.pt --port 7860
+    python app.py --checkpoint checkpoints/mini/best.pt --port 7860
 """
 
 from __future__ import annotations
 
 import argparse
-import html
 import os
+import re
 from pathlib import Path
 
 import gradio as gr
@@ -17,46 +23,60 @@ import torch
 
 from basisllm.generate import generate_answer, load_checkpoint
 from basisllm.model import count_parameters
+from basisllm.retrieval import Retriever, format_sources_markdown
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CHECKPOINT = os.environ.get("BASISLLM_CHECKPOINT", "checkpoints/mini/best.pt")
 
 CHECKPOINT_CHOICES = {
-    "mini — 5.3M params (default, fast)": "checkpoints/mini/best.pt",
-    "base — 7.9M params (best held-out loss)": "checkpoints/base/best.pt",
+    "mini v2 — 5.34M params (default)": "checkpoints/mini/best.pt",
+    "base v2 — 7.87M params": "checkpoints/base/best.pt",
 }
 
 EXAMPLES = [
-    "How do I handle HANA System Replication?",
-    "How do I analyze expensive SQL statements in SAP HANA?",
-    "How do I analyze CPU related issues in SAP HANA?",
-    "SAP Basis troubleshooting: Memory Information in SAP HANA Cockpit",
-    "SAP Basis troubleshooting: Memory Problems",
-    "How do I handle memory leaks in SAP HANA?",
+    "My background job was cancelled in SM37. What should I check first?",
+    "SM59 RFC connection test fails after a password change",
+    "Transport import in STMS fails with return code 8",
+    "No free work processes and users are waiting in the dispatcher queue",
+    "SU53 shows a missing authorization object",
+    "HANA memory usage is at 90% and alerts are firing",
 ]
 
 CSS = """
-.gradio-container {max-width: 1080px !important; margin: 0 auto !important;}
+.gradio-container {max-width: 1180px !important; margin: 0 auto !important;}
 #hero {padding: 22px 26px; border-radius: 16px; background: linear-gradient(135deg, #0f2a4a 0%, #124e78 55%, #0f766e 100%); color: #f8fafc;}
-#hero h1 {margin: 0 0 6px 0; font-size: 2rem; font-weight: 700; color: #ffffff;}
-#hero p {margin: 0; color: #dbeafe; font-size: 1.02rem;}
+#hero h1 {margin: 0 0 6px 0; font-size: 2rem; font-weight: 700; color: #ffffff !important;}
+#hero p {margin: 0; color: #dbeafe !important; font-size: 1.02rem;}
 #disclaimer {padding: 12px 16px; border-radius: 12px; border: 1px solid #f59e0b; background: #fffbeb; font-size: 0.93rem;}
 #disclaimer, #disclaimer * {color: #78350f !important;}
-#answer-card {min-height: 300px; padding: 18px 20px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(148,163,184,0.25);}
+#answer-card {min-height: 320px; padding: 18px 20px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(148,163,184,0.25);}
+#sources-card {padding: 14px 18px; border-radius: 14px; background: rgba(15,118,110,0.08); border: 1px solid rgba(15,118,110,0.35);}
+#tiny-card {padding: 14px 18px; border-radius: 14px; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.35);}
 footer {display: none !important;}
 """
 
 _STATE: dict = {"checkpoint": None, "model": None, "tokenizer": None, "meta": None, "device": None}
+_RETRIEVER: dict = {"obj": None}
+_TAG_RE = re.compile(r"<(?=[A-Za-z/!?])")
+
+
+def sanitize_markdown(text: str) -> str:
+    """Escape tag-like HTML while preserving markdown blockquotes and lists."""
+    return _TAG_RE.sub("&lt;", str(text or ""))
+
+
+def get_retriever() -> Retriever:
+    if _RETRIEVER["obj"] is None:
+        _RETRIEVER["obj"] = Retriever(use_dataset=True)
+    return _RETRIEVER["obj"]
 
 
 def _pick_device() -> str:
-    if torch.cuda.is_available():
-        return "cuda"
-    return "cpu"
+    return "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def get_state(checkpoint: str | Path | None = None):
-    checkpoint = str(Path(checkpoint or DEFAULT_CHECKPOINT))
+def get_model_state(checkpoint: str | Path | None = None) -> dict:
+    checkpoint = str(Path(checkpoint or DEFAULT_CHECKPOINT)).replace("\\", "/")
     if _STATE["model"] is not None and _STATE["checkpoint"] == checkpoint:
         return _STATE
     ckpt_path = Path(checkpoint)
@@ -68,33 +88,45 @@ def get_state(checkpoint: str | Path | None = None):
         )
     device = _pick_device()
     model, tokenizer, meta = load_checkpoint(ckpt_path, device=device)
-    _STATE.update(
-        {
-            "checkpoint": checkpoint,
-            "model": model,
-            "tokenizer": tokenizer,
-            "meta": meta,
-            "device": device,
-        }
-    )
+    _STATE.update({"checkpoint": checkpoint, "model": model, "tokenizer": tokenizer, "meta": meta, "device": device})
     return _STATE
 
 
-def answer_question(
+# --------------------------------------------------------------------------- grounded helper
+def grounded_lookup(question: str) -> tuple[str, str, str]:
+    question = (question or "").strip()
+    if not question:
+        raise gr.Error("Please enter a SAP Basis question (include a tcode or error text if you can).")
+    retriever = get_retriever()
+    result = retriever.answer(question)
+    answer_md = sanitize_markdown(result["answer_markdown"])
+    sources_md = sanitize_markdown(format_sources_markdown(result))
+    status = (
+        f"**Mode:** retrieval-grounded, deterministic (no LLM-generated facts) · "
+        f"**Confidence:** {result['confidence']} · "
+        f"**Index:** {retriever.curated_count} curated cards + {retriever.dataset_count:,} local dataset sections"
+    )
+    if not result["grounded"]:
+        status += " · **No answer composed — the helper does not guess.**"
+    return answer_md, sources_md, status
+
+
+# --------------------------------------------------------------------------- tiny LLM panel
+def tiny_model_note(
     question: str,
+    checkpoint_choice: str,
     temperature: float,
     top_p: float,
     top_k: int,
     max_new_tokens: int,
     seed: int,
-    checkpoint_choice: str | None = None,
 ) -> tuple[str, str]:
     question = (question or "").strip()
     if not question:
-        raise gr.Error("Please enter a SAP Basis topic or question.")
-    checkpoint = CHECKPOINT_CHOICES.get(checkpoint_choice or "", checkpoint_choice or DEFAULT_CHECKPOINT)
+        raise gr.Error("Enter a question first (or pick an example and press Get grounded answer).")
+    checkpoint = CHECKPOINT_CHOICES.get(checkpoint_choice or "", DEFAULT_CHECKPOINT)
     try:
-        state = get_state(checkpoint)
+        state = get_model_state(checkpoint)
     except FileNotFoundError as exc:
         raise gr.Error(str(exc)) from exc
     text = generate_answer(
@@ -109,105 +141,114 @@ def answer_question(
         device=state["device"],
     )
     if not text:
-        text = "(The model produced an empty answer. Try a different prompt or temperature.)"
-    safe_md = html.escape(text).replace("\n", "  \n")
+        text = "(The tiny model produced an empty answer.)"
     meta = state["meta"]
+    note = "### Experimental tiny-LLM note\n\n> **Unverified model output.** This text is generated by the from-scratch model, is not retrieved or fact-checked, and is **not** part of the grounded answer above.\n\n" + sanitize_markdown(text)
     status = (
-        f"**Checkpoint:** `{Path(state['checkpoint']).as_posix()}` · "
-        f"**Device:** {state['device']} · **Step:** {meta.get('step', '?')} · "
-        f"**Best val loss:** {float(meta.get('val_loss', float('nan'))):.4f} · "
+        f"**Checkpoint:** `{Path(state['checkpoint']).as_posix()}` · **Device:** {state['device']} · "
+        f"**Step:** {meta.get('step', '?')} · **Best val loss:** {float(meta.get('val_loss', float('nan'))):.4f} · "
         f"**Params:** {count_parameters(state['model']) / 1e6:.2f}M"
     )
-    return safe_md, status
-
-
-def _default_checkpoint_label(default_checkpoint: str) -> str:
-    for label, path in CHECKPOINT_CHOICES.items():
-        if Path(path).as_posix() == Path(default_checkpoint).as_posix():
-            return label
-    return next(iter(CHECKPOINT_CHOICES))
+    return note, status
 
 
 def build_demo(default_checkpoint: str = DEFAULT_CHECKPOINT) -> gr.Blocks:
-    with gr.Blocks(title="BasisMini — From-Scratch SAP Basis LLM PoC") as demo:
+    with gr.Blocks(title="BasisMini — Retrieval-Grounded SAP Basis Helper + Tiny LLM PoC") as demo:
         gr.HTML(
             """
             <div id="hero">
               <h1>BasisMini</h1>
-              <p>A tiny GPT built completely from scratch — tokenizer, Transformer, training loop and sampler — running locally on a local GPU.</p>
+              <p><strong>Retrieval-grounded SAP Basis helper</strong> — cited guidance from curated Basis cards and local dataset sections.
+              A from-scratch tiny LLM proof of concept runs separately in the experimental panel below.</p>
             </div>
             """
         )
         gr.HTML(
             """
             <div id="disclaimer">
-              <strong>Proof of concept only.</strong> This small model was trained on a limited research dataset.
-              Generated answers may be incomplete, outdated or wrong. Verify every step against official SAP documentation,
-              SAP Notes and your change-control process before acting on it. Not affiliated with or endorsed by SAP SE.
+              <strong>Proof of concept only.</strong> The main answer is composed deterministically from retrieved local reference material and shows its sources.
+              It is generic guidance, not a substitute for official SAP documentation, SAP Notes or your change-control process.
+              The experimental tiny-LLM box is unverified and never contributes facts to the main answer. Not affiliated with or endorsed by SAP SE.
             </div>
             """
         )
         with gr.Row():
             with gr.Column(scale=5):
                 question = gr.Textbox(
-                    label="SAP Basis topic or question",
-                    placeholder="e.g. How do I troubleshoot a cancelled background job?",
+                    label="SAP Basis question",
+                    placeholder="e.g. My background job was cancelled in SM37. What should I check first?",
                     lines=3,
                 )
-                with gr.Accordion("Model and decoding settings", open=False):
-                    checkpoint = gr.Dropdown(
-                        choices=list(CHECKPOINT_CHOICES.keys()),
-                        value=_default_checkpoint_label(default_checkpoint),
-                        label="Checkpoint",
-                    )
-                    with gr.Row():
-                        temperature = gr.Slider(0.1, 1.5, value=0.6, step=0.05, label="Temperature")
-                        top_p = gr.Slider(0.3, 1.0, value=0.9, step=0.05, label="Top-p")
-                    with gr.Row():
-                        top_k = gr.Slider(0, 100, value=40, step=5, label="Top-k (0 = off)")
-                        max_new_tokens = gr.Slider(32, 400, value=180, step=16, label="Max new tokens")
-                    seed = gr.Number(value=42, precision=0, label="Seed")
-                generate_btn = gr.Button("Generate answer", variant="primary")
                 example_dropdown = gr.Dropdown(
                     choices=EXAMPLES,
                     value=None,
-                    label="Example prompts (select to fill the question)",
+                    label="Example questions (select to fill the question)",
                 )
-                example_dropdown.change(lambda choice: choice or "", inputs=[example_dropdown], outputs=[question])
+                lookup_btn = gr.Button("Get grounded answer", variant="primary")
             with gr.Column(scale=7):
-                gr.Markdown("### Model answer")
+                gr.Markdown("### Grounded answer")
                 answer = gr.Markdown(
-                    "Ask a question or pick an example prompt, then press **Generate answer**.",
+                    "Ask a question or pick an example, then press **Get grounded answer**. "
+                    "The answer will cite the curated card and/or local dataset section it was built from.",
                     elem_id="answer-card",
                 )
                 status = gr.Markdown("")
 
-        generate_btn.click(
-            answer_question,
-            inputs=[question, temperature, top_p, top_k, max_new_tokens, seed, checkpoint],
-            outputs=[answer, status],
-        )
-        question.submit(
-            answer_question,
-            inputs=[question, temperature, top_p, top_k, max_new_tokens, seed, checkpoint],
-            outputs=[answer, status],
-        )
+        with gr.Row():
+            with gr.Column(scale=12):
+                gr.Markdown("### Retrieved sources")
+                sources_out = gr.Markdown("_Sources will appear here after a lookup._", elem_id="sources-card")
 
-        with gr.Accordion("About this local proof of concept", open=False):
+        example_dropdown.change(lambda choice: choice or "", inputs=[example_dropdown], outputs=[question])
+        lookup_btn.click(grounded_lookup, inputs=[question], outputs=[answer, sources_out, status])
+        question.submit(grounded_lookup, inputs=[question], outputs=[answer, sources_out, status])
+
+        with gr.Accordion("Experimental: from-scratch tiny LLM note (unverified — not used in the grounded answer)", open=False):
+            gr.Markdown(
+                "This panel runs our 5–8M-parameter from-scratch GPT retrained on the full cleaned dataset (no length cap) "
+                "plus 1,693 synthetic Q&A pairs. It is here as the language-model engineering PoC and is deliberately kept "
+                "separate from the grounded answer above. Expect rough or wrong output."
+            )
+            tiny_choice = gr.Dropdown(
+                choices=list(CHECKPOINT_CHOICES.keys()),
+                value=list(CHECKPOINT_CHOICES.keys())[0],
+                label="From-scratch checkpoint",
+            )
+            with gr.Row():
+                tiny_temperature = gr.Slider(0.1, 1.3, value=0.6, step=0.05, label="Temperature")
+                tiny_top_p = gr.Slider(0.3, 1.0, value=0.9, step=0.05, label="Top-p")
+            with gr.Row():
+                tiny_top_k = gr.Slider(0, 100, value=40, step=5, label="Top-k (0 = off)")
+                tiny_max_tokens = gr.Slider(32, 320, value=160, step=16, label="Max new tokens")
+            tiny_seed = gr.Number(value=42, precision=0, label="Seed")
+            tiny_btn = gr.Button("Generate tiny-LLM note (uses the question box above)")
+            tiny_out = gr.Markdown(
+                "_No tiny-LLM note generated yet. It will be clearly marked experimental and unverified._",
+                elem_id="tiny-card",
+            )
+            tiny_status = gr.Markdown("")
+            tiny_btn.click(
+                tiny_model_note,
+                inputs=[question, tiny_choice, tiny_temperature, tiny_top_p, tiny_top_k, tiny_max_tokens, tiny_seed],
+                outputs=[tiny_out, tiny_status],
+            )
+
+        with gr.Accordion("How this works", open=False):
             gr.Markdown(
                 """
-                - **Model:** decoder-only Transformer with RMSNorm, RoPE, SwiGLU, causal self-attention and tied embeddings.
-                - **Tokenizer:** byte-level BPE trained from scratch on the local training split.
-                - **Training:** PyTorch primitives only (no `transformers`, no pre-trained weights), mixed precision on the local 8 GB NVIDIA GPU.
-                - **Data:** a small cleaned slice of the public Hugging Face dataset `orkungedik/SAP-basis-dataset`; raw data is not redistributed here.
-                - **Task:** single-turn, guide-style continuation for SAP Basis / HANA troubleshooting topics. It is not a general chatbot and has no live access to SAP Notes.
+                - **Grounded answer (primary):** BM25 retrieval over **26 original curated SAP Basis troubleshooting cards** and the **cleaned local dataset sections**.
+                  A deterministic composer renders the best-matching card's likely causes, checks, next steps, cautions and escalation criteria with a citation such as `[KB-13]`.
+                  When no curated card matches well enough, it either extracts labelled snippets from a strongly matching local dataset section (`[DS:row_00045]`) or returns **“No reliable match”** — it never invents an answer.
+                - **Sources:** the retrieved items with scores and excerpts. Dataset excerpts are local-only and are not redistributed in the repository.
+                - **Tiny LLM (experimental):** decoder-only GPT implemented from scratch (byte-level BPE tokenizer, RoPE, RMSNorm, SwiGLU, tied embeddings, KV-cache sampler), trained locally on this 8 GB NVIDIA GPU.
+                - **Not affiliated with or endorsed by SAP SE.**
                 """
             )
     return demo
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the local BasisMini Gradio demo.")
+    parser = argparse.ArgumentParser(description="Run the local BasisMini demo.")
     parser.add_argument("--checkpoint", default=DEFAULT_CHECKPOINT)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=7860)
