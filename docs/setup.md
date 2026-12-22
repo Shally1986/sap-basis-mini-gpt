@@ -46,6 +46,9 @@ LLM/
 - **Free-model usage limits:** the generic `opencode/*-free` endpoint hit a workspace usage limit (HTTP 429, retryAfter ~70 min) after early testing. The final 988 external pairs came from the zero-cost **OpenCode Go** models `opencode-go/subq-savant-1.4-free`, `opencode-go/iceman-contributor-free`, and `opencode-go/beam-contributor` (all listed at $0/1M input/output/cache; verified via model catalogue and OpenCode pricing docs). `beam-contributor` is a limited-time/limited-region free contributor model.
 - **Generation run:** 130 calls (5 per card × 26 cards, 12 pairs per call), 6 workers, ~19 minutes; raw cache in gitignored `data/synthetic_cache_go/`; 15 candidates rejected by validation.
 - **Synthetic Q&A** is committed (public-safe, MIT); raw HF data, processed JSONL, tokenizer and checkpoints remain local/gitignored.
+- **Hugging Face auth (for Space/model deployment):** `.venv\Scripts\hf.exe auth login` completed via device flow as `shally1986`; token stored outside the repo.
+- **Static Space vs Gradio:** HF returned HTTP 402 for a free `cpu-basic` Gradio Space (PRO required), so the public demo is a free **Static Space** (`spaces/hf_space/`, pure HTML/CSS/JS). Live: https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo.
+- **Clean public chat model:** `scripts/train_clean_chat.py` trained a 5.34M model only on MIT synthetic Q&A (no HF dataset), saved to `models/clean_mini/` and committed; harness `python -m basisllm.chat_cli`. Details in `docs/deployment.md`.
 
 ## What was installed and how
 

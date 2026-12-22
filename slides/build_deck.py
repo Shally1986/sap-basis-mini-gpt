@@ -538,6 +538,7 @@ def build() -> None:
     add_text(slide, 9.62, 5.6, 3.0, 0.3, "Run locally", size=12.5, color=AMBER, bold=True)
     add_text(slide, 9.62, 5.92, 3.0, 0.75, ".venv\\Scripts\\python.exe app.py --port 7860", size=12, color=WHITE, bold=True, font="Consolas")
     add_text(slide, 0.55, 6.9, 5.6, 0.25, "Verified in browser: example dropdown → KB-13 answer; tiny panel generated separately.", size=9.5, color=MUTED, italic=True)
+    add_text(slide, 9.45, 6.86, 3.35, 0.3, "Public static Space (curated KB only): huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo", size=8.5, color=BLUE, italic=True)
     set_notes(slide, "This is layout A in the running local demo. The user asks a question, the primary answer is the cited KB-13 card with checks, next steps, cautions and sources. The sources panel shows scores and coverage. The from-scratch tiny LLM is in a separate accordion and is clearly marked unverified. We tested both paths in the browser; the tiny model generated separately and its output is never mixed into the grounded answer.")
 
     # 15 --------------------------------------------------------------- Qualitative comparison
@@ -563,14 +564,15 @@ def build() -> None:
 
     # 16 --------------------------------------------------------------- Why Option 1 vs Option 2 later
     slide = base_slide(prs, "15 · Roadmap choice", "Why retrieval + tiny LLM now, and what comes later", 16)
-    add_card(slide, 0.55, 1.5, 6.0, 4.85, "Now — Option 1 (implemented)", [
-        "Retrieval-grounded helper with original curated KB + local dataset excerpts",
+    add_card(slide, 0.55, 1.5, 6.0, 4.85, "Now — Option 1 (implemented + published)", [
+        "Retrieval-grounded helper with curated KB + local dataset excerpts (local app)",
         "Deterministic cited answers, no guessing, sources panel",
-        "Full-data + 2,000 synthetic Q&A retrain of both tiny LLMs (v2)",
-        "Layout A: experimental tiny-LLM panel separate",
-        "All local, reproducible, tested, documented, MIT for code/KB/synthetic data",
+        "Full-data + 2,000 synthetic Q&A retrain of both tiny LLMs (v2, local/experimental)",
+        "Public-safe static HF Space (26 curated cards, runs in browser; no backend)",
+        "Clean public 5.34M model trained ONLY on synthetic Q&A + chat_cli harness (GitHub / v0.3.0)",
+        "20 tests, CI, docs, 19-slide deck; MIT code/KB/synthetic data",
         "Honest limits: 26 cards, generic guidance, dataset provenance unresolved",
-    ], accent=TEAL, body_size=13)
+    ], accent=TEAL, body_size=12.2)
     add_card(slide, 6.8, 1.5, 5.98, 4.85, "Later — Option 2 (planned, not started)", [
         "Practical local assistant using a small pre-trained open model + RAG over a clean, licensed Basis corpus",
         "Keep the from-scratch v2 PoC as a separate track/artifact",
@@ -607,14 +609,15 @@ def build() -> None:
     slide = base_slide(prs, "17 · Engineering", "Reproducibility: repo, tests, CI and git history", 18)
     repo_lines = [
         "app.py                 Layout A demo: grounded + tiny LLM panel",
-        "knowledge/             basis_kb.yaml · retrieval_eval.yaml · synthetic/",
-        "configs/               mini.yaml, base.yaml (data/training, v2)",
-        "reports/               v2 metrics · figures · v1 archive",
-        "docs/                  architecture · cards · eval · runbook · log",
+        "knowledge/             curated cards · eval set · synthetic Q&A",
+        "models/clean_mini/     public 5.34M chat model + tokenizer + card",
+        "spaces/hf_space/       public-safe static Hugging Face Space",
+        "reports/               metrics · figures · v1 archive",
+        "docs/                  architecture · cards · eval · deployment · log",
         "slides/                outline · build_deck.py · this PPTX",
-        "scripts/               prepare_data · training_v2 · tokenizer · synthetic · eval",
-        "src/basisllm/          retrieval · tokenizer · model · train · generate",
-        "tests/                 17 CPU tests (retrieval, synthetic, tokenizer, model)",
+        "scripts/               prep · synthetic · clean model · reports",
+        "src/basisllm/          retrieval · model · chat_cli · train · generate",
+        "tests/                 20 CPU tests (incl. JS Space parity)",
         ".github/workflows/     ruff + pytest on CPU PyTorch (passing)",
     ]
     add_rect(slide, 0.55, 1.5, 6.7, 4.95, NAVY, rounded=True, radius=0.04)
@@ -624,15 +627,15 @@ def build() -> None:
         add_text(slide, 0.82, y, 6.2, 0.3, line, size=11, color=WHITE, font="Consolas")
         y += 0.4
     add_card(slide, 7.5, 1.5, 5.28, 2.35, "Quality gates", [
-        "17 pytest tests: BPE, causality/KV-cache parity, packed data, KB schema/no notes, retrieval ranking/fallback, synthetic holdout isolation",
-        "ruff clean; GitHub Actions CI on CPU PyTorch",
+        "20 pytest tests: BPE, causal/KV-cache parity, KB/no-note schema, retrieval, synthetic holdout, clean model, static Space + Node parity",
+        "ruff clean (incl. spaces/hf_space); GitHub Actions CI on CPU PyTorch",
         "check_env verifies CUDA + bf16 before training",
-    ], accent=BLUE, body_size=12.2, title_size=16)
+    ], accent=BLUE, body_size=12, title_size=16)
     add_card(slide, 7.5, 4.05, 5.28, 2.4, "Committed evidence", [
-        "reports/summary.json, retrieval_eval.json, training/eval/synth-eval JSONs, training_data_v2.json",
-        "4 charts + 2 v2 demo screenshots; v1 archive in reports/v1/",
-        "7 docs + 18-slide deck built by slides/build_deck.py",
-    ], accent=TEAL, body_size=12.2, title_size=16)
+        "metrics: summary, retrieval_eval, clean-model reports, training/eval JSONs",
+        "4 charts + demo screenshots; v1 archive; 26-card KB + 2,000 synthetic Q&A",
+        "public assets: models/clean_mini (Release v0.3.0) + live static HF Space",
+    ], accent=TEAL, body_size=12, title_size=16)
     add_text(slide, 7.5, 6.58, 5.3, 0.3, REPO_URL, size=10.5, color=BLUE, italic=True)
     set_notes(slide, "The repo keeps everything reproducible: curated KB and synthetic data are committed and MIT; raw data and checkpoints stay local. scripts generate data, train, evaluate and build reports. Tests cover the new retrieval and synthetic layers as well as the original tokenizer and model. CI passes on CPU, and v1 artifacts are preserved alongside v2 for comparison.")
 
@@ -656,9 +659,10 @@ def build() -> None:
     add_text(slide, 9.0, 2.35, 3.5, 2.0,
              "A tiny LLM from scratch runs on a single GPU in minutes — but trustworthy Basis answers come from cited retrieval over curated knowledge, not from 5–8M parameters.",
              size=14, color=WHITE, bold=True)
-    add_text(slide, 9.0, 4.45, 3.5, 0.95, "v2 = 26 curated cards + 3,577 local sections + 2,000 synthetic Q&A + retrained mini/base + Layout A demo.", size=12, color=RGBColor(0xCB, 0xD5, 0xE1))
-    add_rect(slide, 0.55, 6.05, 12.23, 0.8, TEAL_LIGHT, rounded=True, radius=0.1)
-    add_text(slide, 0.85, 6.2, 11.6, 0.5, "Thank you · Questions? · Docs: README · docs/ · slides/ · Demo: python app.py · Repository: " + REPO_URL.replace("https://", ""), size=13, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
+    add_text(slide, 9.0, 4.2, 3.5, 1.3, "v2 local = 26 curated cards + 3,577 local sections + 2,000 synthetic Q&A + retrained mini/base + Layout A. Public = static cited Space + clean 5.34M chat model (models/clean_mini, chat_cli harness).", size=11, color=RGBColor(0xCB, 0xD5, 0xE1))
+    add_rect(slide, 0.55, 6.0, 12.23, 0.9, TEAL_LIGHT, rounded=True, radius=0.1)
+    add_text(slide, 0.85, 6.07, 11.6, 0.38, "Thank you · Questions? · Docs: README · docs/ · slides/ · Demo: python app.py · Chat: python -m basisllm.chat_cli", size=12, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
+    add_text(slide, 0.85, 6.44, 11.6, 0.34, "GitHub: github.com/Shally1986/sap-basis-mini-gpt · Space: huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo", size=10.5, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
     set_notes(slide, "To close: use the grounded helper and tell us where the knowledge base is missing or wrong. As a Basis expert, reviewing and extending cards is the highest-value next step. Synthetic data should grow only from approved cards, with holdouts isolated. Option 2 — a stronger local pre-trained model with RAG over a clean licensed corpus — stays on the roadmap, with the from-scratch v2 PoC preserved separately.")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)

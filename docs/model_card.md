@@ -2,6 +2,10 @@
 
 > **Important:** in the current combined demo, the **retrieval-grounded helper is the primary answer path**. The models described here are the from-scratch **experimental tiny-LLM panel**. Their output is explicitly marked unverified and never contributes facts to the grounded answer.
 
+> **Two model tracks now exist:**
+> 1. **v2 mini/base (not published):** trained on local HF dataset sections + synthetic Q&A; documented below; checkpoints stay local.
+> 2. **Clean Mini Chat (public, published on GitHub):** a separate 5.34M model trained **only** on the MIT synthetic Q&A (all 26 cards seen; 1,792 train / 208 val stratified paraphrases); best val loss **0.7563 / ppl 2.13** at step 570, 75.4 s on 8 GB NVIDIA GPU. Files: `models/clean_mini/{best.pt,tokenizer.json,README.md}`; harness: `python -m basisllm.chat_cli` (default temperature 0.3; recommended 0.2–0.4). It is downloadable from GitHub/Release v0.3.0, contains no dataset-derived weights, and is a research chat artifact — not a reliable Basis advisor. Full card: [`models/clean_mini/README.md`](../models/clean_mini/README.md).
+
 ## Overview
 
 BasisMini contains two decoder-only models built from scratch in PyTorch primitives and trained locally on the 8 GB NVIDIA GPU. Both were **retrained for v2** on the full cleaned dataset (no length cap), a tokenizer trained on 100% of the training text, and 1,693 synthetic Q&A pairs derived from 22 curated cards.

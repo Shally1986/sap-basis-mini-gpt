@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Shally1986/sap-basis-mini-gpt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Shally1986/sap-basis-mini-gpt/actions/workflows/ci.yml)
 
-**Repository:** https://github.com/Shally1986/sap-basis-mini-gpt
+**Repository:** https://github.com/Shally1986/sap-basis-mini-gpt · **Public static demo:** https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo ([direct](https://shally1986-sap-basis-mini-gpt-demo.static.hf.space))
 
 > A local proof of concept combining **cited, retrieval-grounded SAP Basis troubleshooting answers** with a **from-scratch tiny GPT** built entirely on a local GPU (byte-level BPE tokenizer, decoder-only Transformer, training loop, sampler and local Gradio demo — no pre-trained LLM weights, no `transformers`, no paid APIs).
 
@@ -11,6 +11,23 @@
 > ⚠️ **Proof of concept only.** The primary answer is composed deterministically from original curated Basis cards and/or local dataset excerpts, with citations. It is generic guidance, not a substitute for official SAP documentation, SAP Notes or your change-control process. The separate tiny-LLM box is unverified and never contributes to the grounded answer. Not affiliated with or endorsed by SAP SE.
 
 ![BasisMini retrieval-grounded demo](reports/figures/demo_screenshot.png)
+
+## Public-safe artifacts you can use now
+
+| Artifact | Link / path | What it is |
+|---|---|---|
+| **Static Hugging Face Space** | https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo · direct: https://shally1986-sap-basis-mini-gpt-demo.static.hf.space | Friend-ready, browser-only grounded helper (26 curated cards, JS BM25, cited answers, sources, “No reliable match” fallback). No backend, no dataset excerpts, no LLM weights. Runs free on Static Spaces (Gradio Spaces now require PRO). |
+| **Clean public chat model** | `models/clean_mini/best.pt` + `tokenizer.json` · GitHub Release **v0.3.0** | 5.34M from-scratch chat model trained **only** on the MIT synthetic Q&A (no HF dataset, no v2 weights). Val loss 0.7563 / ppl 2.13. Downloadable from the repo/Release and usable with the chat harness below. |
+| **Chat harness** | `python -m basisllm.chat_cli` | Single-shot or interactive chat with the clean model; defaults tailored to the tiny model (temperature 0.3). See [`models/clean_mini/README.md`](models/clean_mini/README.md). |
+| **Full local version** | this repository + local dataset/checkpoints | Layout A app (`app.py`), retrieval + local dataset excerpts, v2 mini/base experimental panel, reports, docs, deck. |
+
+```powershell
+# chat with the clean public model (already committed in this repo)
+.venv\Scripts\python.exe -m basisllm.chat_cli
+.venv\Scripts\python.exe -m basisllm.chat_cli --question "SM59 RFC connection test fails after a password change"
+```
+
+> The clean chat model is a small synthetic-Q&A PoC: it can confuse neighbouring card topics, so keep temperature ~0.2–0.4 and treat answers as unverified. For trustworthy cited answers use the grounded helper / static Space. The v2 checkpoints trained on the local dataset are **not** published.
 
 ## What changed in v2 (and why)
 
@@ -134,12 +151,14 @@ cd sap-basis-mini-gpt
 
 Environment bootstrap is in [`docs/setup.md`](docs/setup.md); full reproduction notes are in [`docs/runbook.md`](docs/runbook.md).
 
-## Demo (Layout A)
+## Demo (Layout A) and public deployment
 
-- URL: `http://127.0.0.1:7860` (local only).
-- Top: question box + example dropdown → **Get grounded answer** → cited answer card, confidence/status line, and **Retrieved sources** panel.
-- Bottom accordion: **Experimental: from-scratch tiny LLM note (unverified — not used in the grounded answer)** with `mini v2` / `base v2` selector, sampling controls and separate output.
-- Full screenshots: `reports/figures/demo_screenshot.png` and `reports/figures/demo_sources.png`.
+- **Local full demo:** `http://127.0.0.1:7860` (`python app.py --port 7860`).
+  - Top: question box + example dropdown → **Get grounded answer** → cited answer card, confidence/status line, and **Retrieved sources** panel.
+  - Bottom accordion: **Experimental: from-scratch tiny LLM note (unverified — not used in the grounded answer)** with `mini v2` / `base v2` selector, sampling controls and separate output.
+  - Screenshots: `reports/figures/demo_screenshot.png` and `reports/figures/demo_sources.png`.
+- **Public static Space (free):** https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo — pure HTML/CSS/JS, curated cards only, runs entirely in the visitor’s browser. Source files: `spaces/hf_space/`; deployment details: [`docs/deployment.md`](docs/deployment.md).
+- **Clean chat model harness:** `.venv\Scripts\python.exe -m basisllm.chat_cli` (model card + usage: [`models/clean_mini/README.md`](models/clean_mini/README.md)).
 
 ![Retrieved sources panel](reports/figures/demo_sources.png)
 
@@ -156,39 +175,39 @@ Environment bootstrap is in [`docs/setup.md`](docs/setup.md); full reproduction 
 
 ```text
 .
-├── app.py                              # combined demo (Layout A)
+├── app.py                              # local combined demo (Layout A)
 ├── configs/{mini,base}.yaml            # v2 training configs (data/training)
 ├── knowledge/
 │   ├── basis_kb.yaml                   # 26 original curated Basis cards (MIT)
 │   ├── retrieval_eval.yaml             # 52 curated + 6 out-of-scope eval questions
 │   └── synthetic/                      # 2,000 synthetic Q&A + manifest
-├── data/                               # local only: raw, processed, training, eval caches
-├── checkpoints/                        # local only: tokenizer, v2 mini/base, v1/
-├── runs/                               # local only step logs + demo logs
+├── models/clean_mini/                  # clean public chat model (best.pt + tokenizer + model card)
+├── spaces/hf_space/                    # public-safe static HF Space (HTML/CSS/JS, kb_data.js)
+├── data/ · checkpoints/ · runs/        # local only (gitignored except clean model file)
 ├── reports/
-│   ├── summary.json                    # consolidated v2 + v1 + retrieval metrics
-│   ├── data_stats.json · tokenizer_stats.json · training_data_v2.json
-│   ├── training_{mini,base}.json · eval_{mini,base}.json · eval_synth_{mini,base}.json
-│   ├── retrieval_eval.json
-│   ├── figures/                        # charts + v2 demo screenshots
+│   ├── summary.json · retrieval_eval.json · training_data_v2.json
+│   ├── data_stats.json · tokenizer_stats.json
+│   ├── training_{mini,base,clean_mini}.json · eval_{mini,base,clean_mini}.json · eval_synth_{mini,base}.json
+│   ├── clean_model_data.json
+│   ├── figures/                        # charts + v2 demo screenshots + results_overview.png
 │   └── v1/                             # preserved v1 reports/charts/screenshots
-├── docs/                               # architecture, data/model cards, evaluation, setup, runbook, process log
-├── slides/                             # outline, build_deck.py, final PPTX
-├── scripts/                            # check_env, prepare_data, prepare_training_v2, build_tokenizer,
-│                                       # generate_synthetic, evaluate_retrieval, make_report
-├── src/basisllm/                       # tokenizer, retrieval, model, data, train, generate, evaluate, reporting
-├── tests/                              # tokenizer, model, data, retrieval, synthetic, prompts
-└── .github/workflows/ci.yml            # ruff + pytest on CPU PyTorch
+├── docs/                               # architecture, cards, evaluation, deployment, setup, runbook, process log
+├── slides/                             # outline, build_deck.py, final 19-slide PPTX
+├── scripts/                            # data prep, tokenizer, synthetic, retrieval eval, clean model training,
+│                                       # sync_public_space, reports
+├── src/basisllm/                       # tokenizer, retrieval, model, train, generate, chat_cli, evaluate, reporting
+├── tests/                              # 20 tests: tokenizer, model, data, retrieval, synthetic, clean model, public Space (Node parity)
+└── .github/workflows/ci.yml            # ruff (incl. spaces/hf_space) + pytest on CPU PyTorch
 ```
 
 ## Tests and CI
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\ruff.exe check src tests app.py scripts slides
+.venv\Scripts\ruff.exe check src tests app.py scripts slides spaces\hf_space
 ```
 
-17 tests cover BPE training/round-trip/specials, model shapes/causality/KV-cache parity, packed dataset masks/splits, curated KB schema safety, retrieval ranking/fallback/extractive dataset answers, synthetic dataset integrity/holdout isolation, and generation parity. CI runs ruff + pytest on CPU PyTorch without data or GPU.
+20 tests cover BPE training/round-trip/specials, model shapes/causality/KV-cache parity, packed dataset masks/splits, curated KB schema safety, retrieval ranking/fallback/extractive dataset answers, synthetic dataset integrity/holdout isolation, clean public model checksum/load/generation, static Space boundary + JS parity (52/52 + 6/6), and generation parity. CI runs ruff + pytest on CPU PyTorch without the local dataset or GPU.
 
 ## Documentation
 
@@ -196,8 +215,10 @@ Environment bootstrap is in [`docs/setup.md`](docs/setup.md); full reproduction 
 - [Data card](docs/data_card.md) — real dataset audit v2 (no cap), PII handling, synthetic data provenance & validation.
 - [Model card](docs/model_card.md) — tiny LLM v2 training, metrics, intended use, limitations; role in combined demo.
 - [Evaluation](docs/evaluation.md) — retrieval evaluation, tiny LLM v2 metrics (v1 vs v2, unseen-card synthetic), samples and failure analysis.
+- [Deployment](docs/deployment.md) — public-safe static Hugging Face Space + downloadable clean chat model/harness.
+- [Clean model card](models/clean_mini/README.md) — public 5.34M chat model, usage, chat template, limitations.
 - [Setup](docs/setup.md) · [Runbook](docs/runbook.md) · [Process log](docs/process_log.md)
-- [Presentation](slides/SAP_Basis_Mini_GPT_PoC.pptx) — full process deck with speaker notes.
+- [Presentation](slides/SAP_Basis_Mini_GPT_PoC.pptx) — full 19-slide process deck with speaker notes.
 
 ## Licence and disclaimers
 

@@ -90,6 +90,24 @@ Fixed test-split prompts (e.g. *Explain Build/Assemble in an SAP Basis troublesh
 
 ---
 
+## C. Public-safe outputs
+
+### Static Hugging Face Space (curated cards only)
+
+- Browser JS retrieval uses only the 26 curated cards (`spaces/hf_space/`), no dataset excerpts, no model weights.
+- Node parity test: **52/52 curated top-1 + 6/6 out-of-scope refusals**; KB SHA-256 must match `knowledge/basis_kb.yaml`; no `.pt/.parquet/.bin/.jsonl/.py` or data dirs in the Space folder.
+- Live: https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo (static Space; Gradio Spaces require PRO).
+
+### Clean Mini Chat (public downloadable model, synthetic-only)
+
+- Training: 2,000 MIT synthetic Q&A from all 26 cards; stratified split 1,792 train / 208 val; fresh BPE tokenizer on 2,033,852 clean chars; 5.34M params; 6 layers × 256; context 1,024.
+- Best checkpoint: step 570, val loss **0.7563**, val ppl **2.13** (in-distribution held-out paraphrases of the same 26 cards — not unseen-card generalisation); 75.4 s, peak VRAM 975.9 MB.
+- Qualitative: at temperature 0.0–0.4 the SM37-cancelled prompt returns the correct cancellation checks; at 0.6 it can drift to the neighbouring "job stays scheduled" card. Harness defaults to **temperature 0.3**; SM59 question returned a coherent RFC checklist.
+- This model is public-safe because no HF dataset text or v2 weights were used. It is for harness testing/experimentation, not trustworthy advice.
+- Files: `models/clean_mini/best.pt` (SHA-256 `cec71ebb…`), `tokenizer.json`, `README.md`; reports `reports/training_clean_mini.json`, `eval_clean_mini.json`, `clean_model_data.json`.
+
+---
+
 ## Reproduce
 
 ```powershell
@@ -104,4 +122,9 @@ Fixed test-split prompts (e.g. *Explain Build/Assemble in an SAP Basis troublesh
 
 # Charts + summary
 .venv\Scripts\python.exe scripts\make_report.py
+
+# Clean public chat model + harness
+.venv\Scripts\python.exe scripts\train_clean_chat.py
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint models\clean_mini\best.pt --data-dir data\clean_chat --splits val --samples 3 --max-new-tokens 220 --out reports\eval_clean_mini.json
+.venv\Scripts\python.exe -m basisllm.chat_cli
 ```

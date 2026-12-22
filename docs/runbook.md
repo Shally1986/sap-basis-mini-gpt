@@ -125,17 +125,64 @@ Open `http://127.0.0.1:7860`.
 - Separate accordion: **Experimental: from-scratch tiny LLM note** (mini v2 / base v2, sampling controls). Output is marked unverified and never used for the grounded answer.
 - Use `--checkpoint` or `BASISLLM_CHECKPOINT` to choose the default tiny-LLM checkpoint. `--share` creates a temporary public Gradio link; **not recommended** for this dataset.
 
-## 10. Tests, lint and deck
+## 10. Public-safe static Hugging Face Space
+
+```powershell
+.venv\Scripts\python.exe scripts\sync_public_space.py
+.venv\Scripts\ruff.exe check spaces\hf_space
+.venv\Scripts\python.exe -m pytest -q tests\test_public_space.py
+
+# optional local static preview -> http://127.0.0.1:7862/index.html
+.venv\Scripts\python.exe -m http.server 7862 --directory spaces\hf_space
+```
+
+- `sync_public_space.py` copies `knowledge/basis_kb.yaml` to `spaces/hf_space/` and regenerates `kb_data.js`; no `.pt/.parquet/.bin/.jsonl/data` files are allowed there.
+- `tests/test_public_space.py` checks boundary rules plus JS parity with Node (`tests/check_public_space.cjs`): **52/52 curated + 6/6 out-of-scope**.
+- Free-tier note: creating a **Gradio** Space on free `cpu-basic` returned HTTP 402 (PRO required); **Static Spaces** are free. The public Space is fully client-side (HTML/CSS/JS, no backend, no PyTorch).
+- Live Space: https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo · direct https://shally1986-sap-basis-mini-gpt-demo.static.hf.space
+- To redeploy after changes:
+
+```powershell
+.venv\Scripts\hf.exe auth login   # once; token stored outside repo
+.venv\Scripts\hf.exe upload shally1986/sap-basis-mini-gpt-demo spaces\hf_space . --repo-type space --commit-message update-public-demo
+.venv\Scripts\hf.exe spaces info shally1986/sap-basis-mini-gpt-demo
+```
+
+See `docs/deployment.md` for details.
+
+## 11. Clean downloadable chat model (public-safe, synthetically trained)
+
+This trains a fresh 5.34M model using ONLY the MIT synthetic Q&A (no local HF dataset, no v2 weights):
+
+```powershell
+.venv\Scripts\python.exe scripts\train_clean_chat.py
+.venv\Scripts\python.exe -m basisllm.evaluate --checkpoint models\clean_mini\best.pt --data-dir data\clean_chat --splits val --samples 3 --max-new-tokens 220 --out reports\eval_clean_mini.json
+```
+
+Expected: 1,792 train / 208 val synthetic pairs; tokenizer on 2,033,852 clean chars; best val loss ~0.7563 / ppl ~2.13 at step 570; ~75 s; `models/clean_mini/{best.pt,tokenizer.json}`; reports `training_clean_mini.json`, `eval_clean_mini.json`, `clean_model_data.json`.
+
+Chat harness (model files are committed; also attached to GitHub Release `v0.3.0`):
+
+```powershell
+.venv\Scripts\python.exe -m basisllm.chat_cli
+.venv\Scripts\python.exe -m basisllm.chat_cli --question "SM59 RFC connection test fails after a password change"
+```
+
+- Defaults: temperature **0.3** (recommended 0.2–0.4), top-p 0.9, top-k 40, max 220 new tokens. Higher temperature can drift to a neighbouring card topic.
+- Clean public model only; the v2 dataset-trained checkpoints remain local.
+- Model card: `models/clean_mini/README.md`.
+
+## 12. Tests, lint and deck
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\ruff.exe check src tests app.py scripts slides
+.venv\Scripts\ruff.exe check src tests app.py scripts slides spaces\hf_space
 .venv\Scripts\python.exe slides\build_deck.py
 ```
 
-- 17 fast CPU tests: tokenizer, model, packed data, retrieval/KB, synthetic integrity, generation parity.
+- 20 fast tests: tokenizer, model, packed data, retrieval/KB, synthetic integrity, clean public model load/generation, static Space boundaries + JS parity, generation parity.
 - CI (`.github/workflows/ci.yml`) runs ruff + pytest on CPU PyTorch.
-- `slides/build_deck.py` rebuilds `slides/SAP_Basis_Mini_GPT_PoC.pptx` from `reports/` and `reports/figures/`.
+- `slides/build_deck.py` rebuilds `slides/SAP_Basis_Mini_GPT_PoC.pptx` (19 slides) from `reports/` and `reports/figures/`.
 
 ## Artifact index
 
@@ -143,10 +190,12 @@ Open `http://127.0.0.1:7860`.
 |---|---|---|
 | `knowledge/basis_kb.yaml`, `retrieval_eval.yaml` | Yes | curated cards + retrieval eval set |
 | `knowledge/synthetic/` | Yes | 2,000 synthetic Q&A + manifest |
-| `data/` | No | raw parquet, processed, training, synthetic eval, caches |
-| `checkpoints/` | No | tokenizer v2, mini/base v2, v1 backups |
+| `models/clean_mini/` | Yes | clean public 5.34M chat model (`best.pt`, `tokenizer.json`, model card) |
+| `spaces/hf_space/` | Yes | public-safe static HF Space files |
+| `data/` | No | raw parquet, processed, training, clean_chat, synthetic eval, caches |
+| `checkpoints/` | No | tokenizer v2, mini/base v2, v1 backups (dataset-derived — never published) |
 | `reports/` | Yes | metrics, charts, screenshots, v1 archive |
-| `slides/SAP_Basis_Mini_GPT_PoC.pptx` | Yes | final process deck |
+| `slides/SAP_Basis_Mini_GPT_PoC.pptx` | Yes | final 19-slide process deck |
 
 ## Reset (destructive)
 

@@ -18,12 +18,12 @@
 | 11 | Tiny LLM v2 results | Real test ppl mini 20.18 / base 20.51; unseen-card synthetic ppl 44.00 / 40.72; not comparable to v1 | Stat tiles + results table + interpretation |
 | 12 | Results overview | Combined chart: v1 vs v2 real sections, unseen-card synthetic eval, retrieval metrics (100%) | `results_overview.png` + 3 takeaway strips |
 | 13 | Training curves | Fast drop, validation plateau; early stopping steps | `training_curves.png` + 3 takeaways |
-| 14 | Combined demo | Layout A in browser: cited KB-13 answer + sources panel + separate experimental tiny-LLM accordion | `demo_screenshot.png` + `demo_sources.png` |
+| 14 | Combined demo | Layout A in browser: cited KB-13 answer + sources panel + separate experimental tiny-LLM accordion; public static Space link (curated only) | `demo_screenshot.png` + `demo_sources.png` |
 | 15 | Qualitative check | Same SM37 question: grounded KB-13 checklist vs tiny LLM picking wrong card family; why separation matters | Two comparison cards |
-| 16 | Roadmap choice | Option 1 implemented; Option 2 (pre-trained local model + RAG) deferred; next best step = expert-reviewed KB growth | Now vs later cards |
+| 16 | Roadmap choice | Option 1 implemented + published: local v2, static HF Space (curated KB only), clean public 5.34M chat model + harness; Option 2 deferred | Now vs later cards |
 | 17 | Limitations | 26-card KB, in-house eval, mixed dataset, weak tiny LLM, synthetic-only-from-cards, free quotas | Limitations vs lessons cards |
-| 18 | Engineering | Repo layout, 17 tests, ruff + CI, committed evidence, v1 archive | Repo tree + quality-gate cards |
-| 19 | Wrap-up | Use grounded helper → expert review of cards → grow synthetic data → plan Option 2 later | Numbered steps + bottom-line card |
+| 18 | Engineering | Repo layout, 20 tests (incl. JS Space parity), ruff + CI, committed evidence, v1 archive, model release | Repo tree + quality-gate cards |
+| 19 | Wrap-up | Use grounded helper → expert review of cards → grow synthetic data → clean chat harness / Option 2 later | Numbered steps + bottom-line card + repo/Space links |
 
 ## Rebuild
 

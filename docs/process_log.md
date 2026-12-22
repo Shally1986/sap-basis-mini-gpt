@@ -128,4 +128,25 @@ Date: 2026-12-22 · Hardware: single 8 GB NVIDIA GPU
   4. `6356f9b` feat: rebuild local demo as Layout A (grounded answer + tiny LLM panel)
   5. `996066d` docs: update documentation and process deck for v2 combined approach
 - GitHub Actions CI run **51048763996** passed in **49 s** (checkout, CPU PyTorch, project install, ruff, 17 pytest tests). Only annotation: Node.js 20 deprecation warning for pinned action versions. Repo: https://github.com/Shally1986/sap-basis-mini-gpt
-- A follow-up docs commit records these v2 publication/CI details.
+- A follow-up docs commit records these v2 publication/CI details (commit `4c71c01`; CI run 51049028159 passed in 56 s).
+
+## 14. Public hosting (static Hugging Face Space)
+
+- User asked how a friend could test the app; chose clean HF Spaces deployment (option 2).
+- Built a public-safe Space variant first as Gradio (only 26 MIT curated cards, no dataset excerpts, no v2 dataset-trained weights). Local Gradio prototype verified (SM37 → KB-13) on port 7861.
+- Hugging Face device login via `hf auth login` succeeded as **shally1986** (token stored in user cache, outside repo).
+- **Blocker:** `hf repos create ... --type space --sdk gradio --public --flavor cpu-basic` returned **HTTP 402 Payment Required** — HF now requires PRO for Gradio/Docker Spaces on free `cpu-basic`; only **Static Spaces** are free for everyone.
+- Pivoted to a fully client-side **Static Space**: `spaces/hf_space/{index.html,styles.css,app.js,grounding.js,kb_data.js,basis_kb.yaml,README.md}`. JS BM25 + deterministic composer mirroring curated-only Python retrieval; small safe markdown renderer; no backend, no PyTorch, no external CDNs, no network calls after load.
+- `scripts/sync_public_space.py` copies the KB and generates `kb_data.js`; `tests/test_public_space.py` enforces public-safe boundaries and runs a Node parity test (`tests/check_public_space.cjs`) → **52/52 curated + 6/6 out-of-scope**.
+- Static Space created and uploaded: **https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo** (direct: https://shally1986-sap-basis-mini-gpt-demo.static.hf.space), stage RUNNING; live page tested in browser: SM37 example → KB-13 answer + sources, status “26 curated cards (public-safe mode, runs in your browser)”.
+- Note: because it is static, the **experimental tiny LLM does not run in the free public Space**. It still works in the local full app.
+
+## 15. Clean downloadable chat model + harness (public-safe)
+
+- User wanted the model file uploaded to GitHub, downloadable, and usable in a chat harness. The v2 checkpoints (trained on local HF dataset text) were **not** published due to unresolved provenance.
+- Instead trained a fresh **clean_mini** 5.34M model using **only** the MIT synthetic Q&A (2,000 pairs, all 26 cards): stratified 1,792 train / 208 val; fresh BPE tokenizer trained only on 2,033,852 clean synthetic training chars (vocab 2,048, 1,787 merges); context 1,024; 6 layers × 256; batch 8; 1,092 planned steps.
+- Result: best step 570, val loss **0.7563**, val ppl **2.13**; 75.4 s; peak VRAM 975.9 MB; early stop. Checkpoint `models/clean_mini/best.pt` 23,493,304 bytes, SHA-256 `cec71ebbdda5c31fe1c54740f7fca06d263b4cf3a8dab0e07139ed090fe6b413`; tokenizer `models/clean_mini/tokenizer.json`.
+- Fixed two small code issues found while building: `train.py` SameFileError when tokenizer already in out_dir (now skip copy when same path); `evaluate.py` sample source falls back to requested split if no `test.jsonl` (clean data has only val).
+- Added chat harness `src/basisllm/chat_cli.py` (`--question` single-shot or interactive loop). Default temperature tuned to **0.3** after observing that 0.6 can drift from “job cancelled” to neighbouring “job stays scheduled”; 0.0–0.4 returns the correct cancellation checks. SM59 prompt produced a coherent RFC checklist.
+- Tests added: `tests/test_clean_model.py` (checksum/load/param count/CPU generation), clean model README with usage/template/limitations. Clean model + tokenizer committed (`.gitignore` exception `!models/clean_mini/best.pt`), plus GitHub Release `v0.3.0` assets.
+- README/docs/deck updated with live Space link, clean model download/harness, tests count 20, CI lint includes `spaces/hf_space`. Repo change and CI run recorded in the final commit.
