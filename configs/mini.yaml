@@ -1,0 +1,28 @@
+name: mini
+model:
+  block_size: 1024
+  n_layer: 6
+  n_head: 4
+  n_embd: 256
+  mlp_hidden: 704
+  dropout: 0.1
+  bias: false
+  tie_weights: true
+train:
+  batch_size: 16
+  max_epochs: 10
+  lr: 0.0008
+  min_lr_ratio: 0.1
+  warmup_steps: 40
+  weight_decay: 0.1
+  grad_clip: 1.0
+  eval_interval: 40
+  patience: 3
+  seed: 1337
+  out_dir: checkpoints/mini
+  device: auto
+  dtype: bf16
+  log_every: 10
+data:
+  data_dir: data/processed
+  tokenizer_path: checkpoints/tokenizer.json

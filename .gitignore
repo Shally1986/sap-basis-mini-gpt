@@ -1,0 +1,34 @@
+# Local runtime and caches (never committed)
+.venv/
+.python/
+.cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Local data and model artifacts (never committed)
+data/
+checkpoints/
+runs/
+*.pt
+*.pth
+*.bin
+*.parquet
+
+# Local demo artifacts / secrets
+.env
+.env.*
+!.env.example
+.gradio/
+*.log
+slides/rendered/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
