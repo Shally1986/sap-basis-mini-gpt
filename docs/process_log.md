@@ -71,4 +71,14 @@ Date: 2026-12-22 · Hardware: single 8 GB NVIDIA GPU
 
 ## 9. GitHub and CI
 
-- Local commits/push and CI status: see the final section appended after GitHub authorisation (or note if still pending).
+- GitHub CLI commands were authenticated outside the repository; no token was printed, logged or committed.
+- Configured repo-local Git identity: `Shally1986 <136083751+Shally1986@users.noreply.github.com>`.
+- Created public repository **https://github.com/Shally1986/sap-basis-mini-gpt** with description and topics (`llm`, `from-scratch`, `pytorch`, `transformer`, `bpe-tokenizer`, `gpt`, `sap-basis`, `proof-of-concept`, `local-llm`, `gradio`).
+- Pushed `main` with five logical commits:
+  1. `97ad05b` chore: bootstrap project, tooling, and licence
+  2. `c8355ba` feat: add data preparation, PII filtering, and from-scratch BPE tokenizer
+  3. `0671cd5` feat: implement GPT, training loop, sampler, evaluation, and demo
+  4. `31956d1` docs: add reports, charts, demo screenshots, and project documentation
+  5. `2c5f7cd` docs: add process deck generator and final presentation
+- GitHub Actions CI run `51028736083` passed in ~50 s: checkout, CPU PyTorch install, project install, `ruff check`, and 11 pytest tests. (Only annotation: Node.js 20 deprecation warning for the pinned action versions.)
+- Follow-up docs commit records the published URL, CI badge and these details.

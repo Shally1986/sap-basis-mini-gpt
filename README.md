@@ -1,5 +1,7 @@
 # BasisMini — Building a Small LLM From Scratch on a Single GPU
 
+[![CI](https://github.com/Shally1986/sap-basis-mini-gpt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Shally1986/sap-basis-mini-gpt/actions/workflows/ci.yml)
+
 > A proof of concept showing that a language model can be built **from first principles, locally**, on a mid-range gaming machine: byte-level BPE tokenizer, decoder-only Transformer, training loop, evaluation and a local chat demo — no pre-trained weights, no `transformers`, no external LLM APIs.
 
 **SAP Basis troubleshooting theme · 8 GB NVIDIA GPU · PyTorch 2.16 + CUDA 13.2 · 5.3M & 7.9M parameter models**
