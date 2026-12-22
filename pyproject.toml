@@ -25,6 +25,10 @@ dependencies = [
 dev = [
     "pytest>=8",
     "ruff>=0.6",
+    "gguf>=0.19",
+]
+gguf = [
+    "gguf>=0.19",
 ]
 
 [tool.hatch.build.targets.wheel]

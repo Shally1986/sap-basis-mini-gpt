@@ -1,0 +1,94 @@
+{
+  "llama_cpp_build": "b13368-7b923e60a",
+  "files": {
+    "f32": {
+      "bytes": 21445760,
+      "sha256": "8c967fb222da6f136a304c45bd8693c83ff290449552277e16e0c19f69c52d7c"
+    },
+    "f16": {
+      "bytes": 10763392,
+      "sha256": "990398f87d8fa4ecfc73ab8430f0f6fe4c810d7e1487ababa354388964c5c04c"
+    }
+  },
+  "tokenizer_parity": {
+    "SM59 RFC connection test fails after a password change": {
+      "f32": {
+        "pytorch_tokens": 100,
+        "llama_tokens": 100,
+        "exact": true
+      },
+      "f16": {
+        "pytorch_tokens": 100,
+        "llama_tokens": 100,
+        "exact": true
+      }
+    },
+    "My background job was cancelled in SM37. What should I check first?": {
+      "f32": {
+        "pytorch_tokens": 106,
+        "llama_tokens": 106,
+        "exact": true
+      },
+      "f16": {
+        "pytorch_tokens": 106,
+        "llama_tokens": 106,
+        "exact": true
+      }
+    },
+    "Transport import in STMS fails with return code 8": {
+      "f32": {
+        "pytorch_tokens": 101,
+        "llama_tokens": 101,
+        "exact": true
+      },
+      "f16": {
+        "pytorch_tokens": 101,
+        "llama_tokens": 101,
+        "exact": true
+      }
+    },
+    "SU53 shows a missing authorization object": {
+      "f32": {
+        "pytorch_tokens": 97,
+        "llama_tokens": 97,
+        "exact": true
+      },
+      "f16": {
+        "pytorch_tokens": 97,
+        "llama_tokens": 97,
+        "exact": true
+      }
+    }
+  },
+  "generation_parity": {
+    "SM59 RFC connection test fails after a password change": {
+      "pytorch_chars": 848,
+      "f32_exact": true,
+      "f16_exact": true,
+      "f32_starts": "For RFC connection fails in SM59, work through these steps:\n\n1. SM59: ",
+      "f16_starts": "For RFC connection fails in SM59, work through these steps:\n\n1. SM59: "
+    },
+    "My background job was cancelled in SM37. What should I check first?": {
+      "pytorch_chars": 544,
+      "f32_exact": true,
+      "f16_exact": true,
+      "f32_starts": "Start in SM37 by selecting the cancelled job and open the Job log and ",
+      "f16_starts": "Start in SM37 by selecting the cancelled job and open the Job log and "
+    },
+    "Transport import in STMS fails with return code 8": {
+      "pytorch_chars": 766,
+      "f32_exact": true,
+      "f16_exact": true,
+      "f32_starts": "For Transport import fails in STMS, work through these steps:\n\n1. STMS",
+      "f16_starts": "For Transport import fails in STMS, work through these steps:\n\n1. STMS"
+    },
+    "SU53 shows a missing authorization object": {
+      "pytorch_chars": 767,
+      "f32_exact": true,
+      "f16_exact": true,
+      "f32_starts": "### Authorization failures in SU53 or STAUTHTRACE\n\n**Likely causes**\n-",
+      "f16_starts": "### Authorization failures in SU53 or STAUTHTRACE\n\n**Likely causes**\n-"
+    }
+  },
+  "all_tokenizer_exact": true
+}
