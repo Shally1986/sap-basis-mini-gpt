@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="BasisMini — public-safe, retrieval-grounded SAP Basis troubleshooting helper. Cited answers from 26 original curated Basis cards, running fully in your browser." />
+  <title>BasisMini — Retrieval-Grounded SAP Basis Helper</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>BasisMini <span class="badge">public-safe demo</span></h1>
+      <p><strong>Retrieval-grounded SAP Basis helper</strong> — deterministic, cited troubleshooting guidance from 26 original curated Basis cards. Runs entirely in your browser; no data leaves this page.</p>
+    </header>
+
+    <div class="disclaimer">
+      <strong>Proof of concept only.</strong> Answers are composed deterministically from a small set of original, generic Basis reference cards and show their source.
+      This public demo is intentionally limited to 26 curated cards; it does <strong>not</strong> include local dataset excerpts or dataset-trained model weights.
+      Not a substitute for official SAP documentation, SAP Notes or your change-control process. Not affiliated with or endorsed by SAP SE.
+    </div>
+
+    <main class="grid">
+      <section class="panel" aria-label="Ask a question">
+        <form id="ask-form">
+          <div class="field">
+            <label for="question">SAP Basis question</label>
+            <textarea id="question" name="question" placeholder="e.g. My background job was cancelled in SM37. What should I check first?"></textarea>
+          </div>
+          <div class="field">
+            <label for="examples">Example questions (select to fill the question)</label>
+            <select id="examples" name="examples"></select>
+          </div>
+          <button class="primary" type="submit">Get grounded answer</button>
+          <div id="error" class="error" role="alert" hidden></div>
+        </form>
+        <p style="margin:14px 0 0;color:#9fb0c7;font-size:0.86rem">
+          Tip: include a transaction code (<code>SM37</code>, <code>ST22</code>, <code>STMS</code>, <code>SM59</code>, <code>SU53</code>) or the exact error text for better matching.
+        </p>
+      </section>
+
+      <section aria-label="Answer">
+        <h2 class="section-title">Grounded answer</h2>
+        <div id="answer" aria-live="polite">
+          <p>Ask a question or pick an example, then press <strong>Get grounded answer</strong>. The answer will cite the curated card it was built from.</p>
+        </div>
+        <div id="status" aria-live="polite"></div>
+
+        <div id="sources-wrap">
+          <h2 class="section-title">Retrieved sources</h2>
+          <div id="sources"><p><em>Sources will appear here after a lookup.</em></p></div>
+        </div>
+      </section>
+    </main>
+
+    <details>
+      <summary>About this public demo &amp; covered cards</summary>
+      <div class="content">
+        <p><strong>What runs here:</strong> pure-JavaScript BM25 retrieval over <strong>26 original, MIT-licensed curated SAP Basis troubleshooting cards</strong>, followed by a deterministic answer composer with citations (<code>[KB-xx]</code>). Everything executes client-side in your browser.</p>
+        <p><strong>No LLM generates facts here.</strong> If no card matches confidently, the helper returns <strong>“No reliable match”</strong> instead of guessing.</p>
+        <p><strong>What is intentionally excluded:</strong> local Hugging Face dataset excerpts (unresolved provenance) and the experimental from-scratch tiny-LLM checkpoints (trained partly on that local dataset). The full local version — retrieval with local dataset excerpts, retrained tiny-LLM panel, training code, reports, docs and deck — is in the GitHub repository:
+          <a href="https://github.com/Shally1986/sap-basis-mini-gpt" target="_blank" rel="noopener">github.com/Shally1986/sap-basis-mini-gpt</a>.</p>
+        <p><strong>Coverage is deliberately small (26 cards):</strong> system availability/startup, database connectivity, performance/workload, diagnostics/logs, background jobs, spool, transports, RFC/IDoc, users/security, HANA and support evidence.</p>
+        <div id="cards-overview"></div>
+      </div>
+    </details>
+
+    <footer>
+      BasisMini public-safe demo · 26 curated cards only · <a href="https://github.com/Shally1986/sap-basis-mini-gpt" target="_blank" rel="noopener">source &amp; full local version on GitHub</a>
+    </footer>
+  </div>
+
+  <script src="kb_data.js"></script>
+  <script src="grounding.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
