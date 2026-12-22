@@ -4,7 +4,7 @@
 
 > **Two model tracks now exist:**
 > 1. **v2 mini/base (not published):** trained on local HF dataset sections + synthetic Q&A; documented below; checkpoints stay local.
-> 2. **Clean Mini Chat (public, published on GitHub):** a separate 5.34M model trained **only** on the MIT synthetic Q&A (all 26 cards seen; 1,792 train / 208 val stratified paraphrases); best val loss **0.7563 / ppl 2.13** at step 570, 75.4 s on 8 GB NVIDIA GPU. Files: `models/clean_mini/{best.pt,tokenizer.json,README.md}`; harness: `python -m basisllm.chat_cli` (default temperature 0.3; recommended 0.2–0.4). It is downloadable from GitHub/Release v0.3.0, contains no dataset-derived weights, and is a research chat artifact — not a reliable Basis advisor. Full card: [`models/clean_mini/README.md`](../models/clean_mini/README.md).
+> 2. **Clean Mini Chat (public, published on GitHub):** a separate 5.34M model trained **only** on the MIT synthetic Q&A (all 26 cards seen; 1,792 train / 208 val stratified paraphrases); best val loss **0.7563 / ppl 2.13** at step 570, 75.4 s on 8 GB NVIDIA GPU. Files: `models/clean_mini/{best.pt,tokenizer.json,basis-mini-clean-mini-f16.gguf,README.md}`; harness: `python -m basisllm.chat_cli` (default temperature 0.3; recommended 0.2–0.4) or llama.cpp with the F16 GGUF (embedded chat template). It is downloadable from GitHub/Release v0.3.0, contains no dataset-derived weights, and is a research chat artifact — not a reliable Basis advisor. Full card: [`models/clean_mini/README.md`](../models/clean_mini/README.md).
 
 ## Overview
 

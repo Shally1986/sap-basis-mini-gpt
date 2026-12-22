@@ -49,6 +49,7 @@ LLM/
 - **Hugging Face auth (for Space/model deployment):** `.venv\Scripts\hf.exe auth login` completed via device flow as `shally1986`; token stored outside the repo.
 - **Static Space vs Gradio:** HF returned HTTP 402 for a free `cpu-basic` Gradio Space (PRO required), so the public demo is a free **Static Space** (`spaces/hf_space/`, pure HTML/CSS/JS). Live: https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo.
 - **Clean public chat model:** `scripts/train_clean_chat.py` trained a 5.34M model only on MIT synthetic Q&A (no HF dataset), saved to `models/clean_mini/` and committed; harness `python -m basisllm.chat_cli`. Details in `docs/deployment.md`.
+- **GGUF export / llama.cpp:** `gguf>=0.19` is in the `[dev]` extra (and a `[gguf]` extra). `scripts/export_gguf.py` writes the llama.cpp-compatible F16 GGUF to `models/clean_mini/basis-mini-clean-mini-f16.gguf`; llama.cpp build `b13368` (Windows CPU x64 binary downloaded to the temp folder, not committed) was used for local parity validation recorded in `reports/gguf_validation.json`. CI checks GGUF metadata/tensors/reproducibility with `pytest`, not the llama.cpp binary.
 
 ## What was installed and how
 

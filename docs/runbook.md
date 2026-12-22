@@ -172,6 +172,18 @@ Chat harness (model files are committed; also attached to GitHub Release `v0.3.0
 - Clean public model only; the v2 dataset-trained checkpoints remain local.
 - Model card: `models/clean_mini/README.md`.
 
+### GGUF export for llama.cpp
+
+```powershell
+.venv\Scripts\python.exe scripts\export_gguf.py
+.venv\Scripts\python.exe -m pytest -q tests\test_gguf.py
+
+# run without Python/PyTorch (llama.cpp; b13368 auto-detects the embedded template)
+llama-cli -m models\clean_mini\basis-mini-clean-mini-f16.gguf -st --temp 0.3 --top-p 0.9 --top-k 40 -n 220 -s 42
+```
+
+Expected: `models/clean_mini/basis-mini-clean-mini-f16.gguf` 10,763,392 bytes, SHA-256 `990398f87d8fa4ecfc73ab8430f0f6fe4c810d7e1487ababa354388964c5c04c`; 56 tensors, 2,048 tokens, 1,787 merges. F16 matrices + F32 norms, tied embeddings (no `output.weight`), embedded chat template. Local llama.cpp `b13368` validation (F32 and F16 vs PyTorch): exact token IDs and greedy outputs on 4 prompts — `reports/gguf_validation.json`. Re-export is byte-identical and checked by tests. `gguf>=0.19` is included in `[dev]` and `[gguf]` extras.
+
 ## 12. Tests, lint and deck
 
 ```powershell
@@ -180,8 +192,8 @@ Chat harness (model files are committed; also attached to GitHub Release `v0.3.0
 .venv\Scripts\python.exe slides\build_deck.py
 ```
 
-- 20 fast tests: tokenizer, model, packed data, retrieval/KB, synthetic integrity, clean public model load/generation, static Space boundaries + JS parity, generation parity.
-- CI (`.github/workflows/ci.yml`) runs ruff + pytest on CPU PyTorch.
+- 23 fast tests: tokenizer, model, packed data, retrieval/KB, synthetic integrity, clean public model load/generation, GGUF metadata/tensor parity/reproducible export, static Space boundaries + JS parity, generation parity.
+- CI (`.github/workflows/ci.yml`) runs ruff + pytest on CPU PyTorch (including `gguf` package for GGUF metadata/tensor/re-export checks; no llama.cpp binary needed).
 - `slides/build_deck.py` rebuilds `slides/SAP_Basis_Mini_GPT_PoC.pptx` (19 slides) from `reports/` and `reports/figures/`.
 
 ## Artifact index
@@ -190,11 +202,11 @@ Chat harness (model files are committed; also attached to GitHub Release `v0.3.0
 |---|---|---|
 | `knowledge/basis_kb.yaml`, `retrieval_eval.yaml` | Yes | curated cards + retrieval eval set |
 | `knowledge/synthetic/` | Yes | 2,000 synthetic Q&A + manifest |
-| `models/clean_mini/` | Yes | clean public 5.34M chat model (`best.pt`, `tokenizer.json`, model card) |
+| `models/clean_mini/` | Yes | clean public 5.34M chat model (`best.pt`, `tokenizer.json`, F16 GGUF for llama.cpp, model card) |
 | `spaces/hf_space/` | Yes | public-safe static HF Space files |
 | `data/` | No | raw parquet, processed, training, clean_chat, synthetic eval, caches |
 | `checkpoints/` | No | tokenizer v2, mini/base v2, v1 backups (dataset-derived — never published) |
-| `reports/` | Yes | metrics, charts, screenshots, v1 archive |
+| `reports/` | Yes | metrics, GGUF validation, charts, screenshots, v1 archive |
 | `slides/SAP_Basis_Mini_GPT_PoC.pptx` | Yes | final 19-slide process deck |
 
 ## Reset (destructive)

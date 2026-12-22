@@ -5,7 +5,7 @@ Two public-safe artifacts are published outside the local-only v2 setup:
 | Artifact | Where | What it contains |
 |---|---|---|
 | **Static Hugging Face Space** | https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo · direct: https://shally1986-sap-basis-mini-gpt-demo.static.hf.space | Browser-only BM25 grounded helper over 26 curated cards + cited answer + sources panel |
-| **Clean tiny chat model** | `models/clean_mini/best.pt` + `tokenizer.json` in GitHub; GitHub Release **v0.3.0** assets | 5.34M from-scratch chat model trained ONLY on MIT synthetic Q&A + `basisllm.chat_cli` harness |
+| **Clean tiny chat model** | `models/clean_mini/{best.pt,tokenizer.json,basis-mini-clean-mini-f16.gguf}` in GitHub; GitHub Release **v0.3.0** assets | 5.34M from-scratch chat model trained ONLY on MIT synthetic Q&A + `basisllm.chat_cli` harness + llama.cpp-compatible F16 GGUF |
 
 Both exclude the local Hugging Face dataset, local dataset excerpts and the dataset-derived v2 checkpoints.
 Only original curated cards, synthetic Q&A derived from them, and tools/models trained solely on that synthetic Q&A are public.
@@ -60,11 +60,11 @@ Verification on the live Space: page loads at the static host, form submit retur
 
 ## 2. Clean public chat model (GitHub)
 
-- Files: `models/clean_mini/best.pt` (23,493,304 bytes, SHA-256 `cec71ebb…`) and `models/clean_mini/tokenizer.json`.
+- Files: `models/clean_mini/best.pt` (23,493,304 bytes, SHA-256 `cec71ebb…`), `models/clean_mini/tokenizer.json`, and `models/clean_mini/basis-mini-clean-mini-f16.gguf` (10,763,392 bytes, SHA-256 `990398f8…`).
 - Trained **only** on the 2,000 MIT synthetic Q&A pairs (1,792 train / 208 val by card-stratified split), with a fresh BPE tokenizer trained on 2,033,852 clean chars.
 - 5.34M params, 6 layers × 256, context 1,024, vocab 2,048; best val loss 0.7563 / ppl 2.13 at step 570; 75.4 s on 8 GB NVIDIA GPU; peak VRAM 975.9 MB.
-- Model card: `models/clean_mini/README.md`. Training script: `scripts/train_clean_chat.py`. Reports: `reports/{training_clean_mini,eval_clean_mini,clean_model_data}.json`.
-- Distributed directly in the repository and as assets of [GitHub Release **v0.3.0**](https://github.com/Shally1986/sap-basis-mini-gpt/releases/tag/v0.3.0) (`best.pt` 23,493,304 bytes + `tokenizer.json` 58,901 bytes; Release asset digest matches SHA-256 `cec71ebb…`).
+- Model card: `models/clean_mini/README.md`. Training script: `scripts/train_clean_chat.py`. GGUF exporter: `scripts/export_gguf.py`. Reports: `reports/{training_clean_mini,eval_clean_mini,clean_model_data,gguf_validation}.json`.
+- Distributed directly in the repository and as assets of [GitHub Release **v0.3.0**](https://github.com/Shally1986/sap-basis-mini-gpt/releases/tag/v0.3.0) (`best.pt` 23,493,304 bytes + `tokenizer.json` 58,901 bytes + `basis-mini-clean-mini-f16.gguf` 10,763,392 bytes).
 - The v2 dataset-trained checkpoints (`checkpoints/mini`, `checkpoints/base`, `checkpoints/v1`) are **not** published.
 
 ### Chat harness
@@ -77,6 +77,24 @@ Verification on the live Space: page loads at the static host, form submit retur
 - Harness defaults: temperature **0.3** (recommended 0.2–0.4), top-p 0.9, top-k 40, max 220 new tokens, seed 42.
 - Python snippet, chat template and limitations are documented in `models/clean_mini/README.md`.
 - Note: lower temperature avoids topic drift; at temperature 0.6+ the tiny model can slip to a neighboring card topic. It is a research PoC, not an SAP advisor.
+
+### GGUF / llama.cpp
+
+Where the PyTorch runtime is not available, use the F16 GGUF with llama.cpp, LM Studio, Ollama or any GGUF-capable runtime:
+
+```powershell
+# chat mode; llama.cpp b13368+ auto-detects the embedded template (older builds: add -cnv)
+llama-cli -m models\clean_mini\basis-mini-clean-mini-f16.gguf -st --temp 0.3 --top-p 0.9 --top-k 40 -n 220 -s 42
+
+# optional local server
+llama-server -m models\clean_mini\basis-mini-clean-mini-f16.gguf --port 8080
+```
+
+- **Why it maps cleanly:** llama.cpp's `llama` architecture is RMSNorm + RoPE + causal attention + SwiGLU with tied embeddings. Our GPT uses the same building blocks, and its adjacent-pair RoPE matches GGML's NORMAL RoPE, so Q/K rows need no permutation (unlike Hugging Face Llama checkpoints, which use split-half RoPE). Tied embeddings omit `output.weight`; llama.cpp reuses `token_embd.weight`.
+- **GGUF contents:** architecture `llama`, 6 layers × 256d, 4 heads, head dim 64, FFN 704, context 1,024, vocab 2,048, RMS eps 1e-6, RoPE base 10000; 56 tensors (F16 matrices + F32 norms); `tokenizer.ggml.model=gpt2`, pre-tokenizer `gpt-2`, 2,048 tokens, 1,787 merges, special ids pad 0 / system 1 / user 2 / assistant 3 / end 4; EOS id 4; embedded Jinja chat template that reproduces the canonical training prompt (and injects the default system prompt if none is supplied).
+- **Validation:** `reports/gguf_validation.json` — llama.cpp build `b13368` CPU x64 loaded both F32 and F16 exports; on 4 prompts (SM59, SM37, STMS, SU53) token IDs were identical to `ByteBPETokenizer`, and greedy outputs were identical to PyTorch for both F32 and F16. `llama-cli` chat-template mode was verified on SM59 (same greedy answer).
+- **Re-export:** `.venv\Scripts\python.exe scripts\export_gguf.py` (requires `gguf>=0.19`, included in `[dev]` and `[gguf]`). Output is byte-identical; covered by `tests/test_gguf.py` (checksum, metadata, tokenizer fields, per-tensor parity with `best.pt`, reproducible export).
+- **Caveats:** tiny synthetic-Q&A model — same limits as above; keep temperature 0.2–0.4. Non-ASCII prompts matched in spot checks, but llama.cpp uses its own GPT-2 pre-tokenizer regex, so exotic Unicode can tokenize differently from the Python tokenizer; use `chat_cli` if exact parity matters. Ubuntu CI does not run llama.cpp; it verifies the GGUF structure/tensors with `gguf`.
 
 ## Free-tier behaviour
 

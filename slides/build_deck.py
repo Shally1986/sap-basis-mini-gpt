@@ -569,8 +569,8 @@ def build() -> None:
         "Deterministic cited answers, no guessing, sources panel",
         "Full-data + 2,000 synthetic Q&A retrain of both tiny LLMs (v2, local/experimental)",
         "Public-safe static HF Space (26 curated cards, runs in browser; no backend)",
-        "Clean public 5.34M model trained ONLY on synthetic Q&A + chat_cli harness (GitHub / v0.3.0)",
-        "20 tests, CI, docs, 19-slide deck; MIT code/KB/synthetic data",
+        "Clean public 5.34M model trained ONLY on synthetic Q&A + chat_cli + F16 GGUF for llama.cpp (GitHub / v0.3.0)",
+        "23 tests, CI, docs, 19-slide deck; MIT code/KB/synthetic data",
         "Honest limits: 26 cards, generic guidance, dataset provenance unresolved",
     ], accent=TEAL, body_size=12.2)
     add_card(slide, 6.8, 1.5, 5.98, 4.85, "Later — Option 2 (planned, not started)", [
@@ -582,7 +582,7 @@ def build() -> None:
     ], accent=BLUE, body_size=13)
     add_rect(slide, 0.55, 6.55, 12.23, 0.45, AMBER_LIGHT, rounded=True, radius=0.12)
     add_text(slide, 0.8, 6.63, 11.8, 0.3, "The bottleneck is data, not compute: 8 GB NVIDIA GPU trains these tiny models in ~3 minutes; trustworthy coverage needs expert-curated knowledge.", size=11.5, color=TEXT, bold=True)
-    set_notes(slide, "The user chose Option 1 now and deferred Option 2. Option 1 is fully implemented: grounded helper, full-data retrain, synthetic data, layout A. Option 2 — a more capable pre-trained local model with RAG over a clean Basis corpus — stays on the roadmap. The most valuable immediate improvement is expanding and expert-reviewing the curated knowledge base, because 26 cards cannot cover the full Basis landscape.")
+    set_notes(slide, "The user chose Option 1 now and deferred Option 2. Option 1 is fully implemented: grounded helper, full-data retrain, synthetic data, layout A. The clean synthetic-only model is published with both a Python chat harness and a llama.cpp-compatible F16 GGUF whose tokens and greedy outputs match PyTorch. Option 2 — a more capable pre-trained local model with RAG over a clean Basis corpus — stays on the roadmap. The most valuable immediate improvement is expanding and expert-reviewing the curated knowledge base, because 26 cards cannot cover the full Basis landscape.")
 
     # 17 --------------------------------------------------------------- Limitations
     slide = base_slide(prs, "16 · Limitations", "Limitations and lessons learned", 17)
@@ -610,14 +610,14 @@ def build() -> None:
     repo_lines = [
         "app.py                 Layout A demo: grounded + tiny LLM panel",
         "knowledge/             curated cards · eval set · synthetic Q&A",
-        "models/clean_mini/     public 5.34M chat model + tokenizer + card",
+        "models/clean_mini/     public 5.34M chat model + tokenizer + GGUF + card",
         "spaces/hf_space/       public-safe static Hugging Face Space",
-        "reports/               metrics · figures · v1 archive",
+        "reports/               metrics · figures · GGUF validation · v1 archive",
         "docs/                  architecture · cards · eval · deployment · log",
         "slides/                outline · build_deck.py · this PPTX",
-        "scripts/               prep · synthetic · clean model · reports",
+        "scripts/               prep · synth · clean · GGUF · reports",
         "src/basisllm/          retrieval · model · chat_cli · train · generate",
-        "tests/                 20 CPU tests (incl. JS Space parity)",
+        "tests/                 23 CPU tests (incl. GGUF + JS Space parity)",
         ".github/workflows/     ruff + pytest on CPU PyTorch (passing)",
     ]
     add_rect(slide, 0.55, 1.5, 6.7, 4.95, NAVY, rounded=True, radius=0.04)
@@ -627,14 +627,14 @@ def build() -> None:
         add_text(slide, 0.82, y, 6.2, 0.3, line, size=11, color=WHITE, font="Consolas")
         y += 0.4
     add_card(slide, 7.5, 1.5, 5.28, 2.35, "Quality gates", [
-        "20 pytest tests: BPE, causal/KV-cache parity, KB/no-note schema, retrieval, synthetic holdout, clean model, static Space + Node parity",
+        "23 pytest tests: BPE, causality/KV-cache, KB/no-note schema, retrieval, synthetic holdout, clean model, GGUF metadata/tensor parity/export, static Space + Node parity",
         "ruff clean (incl. spaces/hf_space); GitHub Actions CI on CPU PyTorch",
         "check_env verifies CUDA + bf16 before training",
     ], accent=BLUE, body_size=12, title_size=16)
     add_card(slide, 7.5, 4.05, 5.28, 2.4, "Committed evidence", [
-        "metrics: summary, retrieval_eval, clean-model reports, training/eval JSONs",
+        "metrics: summary, retrieval_eval, clean-model + GGUF-validation reports, training/eval JSONs",
         "4 charts + demo screenshots; v1 archive; 26-card KB + 2,000 synthetic Q&A",
-        "public assets: models/clean_mini (Release v0.3.0) + live static HF Space",
+        "public assets: models/clean_mini (best.pt + F16 GGUF, Release v0.3.0) + live static HF Space",
     ], accent=TEAL, body_size=12, title_size=16)
     add_text(slide, 7.5, 6.58, 5.3, 0.3, REPO_URL, size=10.5, color=BLUE, italic=True)
     set_notes(slide, "The repo keeps everything reproducible: curated KB and synthetic data are committed and MIT; raw data and checkpoints stay local. scripts generate data, train, evaluate and build reports. Tests cover the new retrieval and synthetic layers as well as the original tokenizer and model. CI passes on CPU, and v1 artifacts are preserved alongside v2 for comparison.")
@@ -659,9 +659,9 @@ def build() -> None:
     add_text(slide, 9.0, 2.35, 3.5, 2.0,
              "A tiny LLM from scratch runs on a single GPU in minutes — but trustworthy Basis answers come from cited retrieval over curated knowledge, not from 5–8M parameters.",
              size=14, color=WHITE, bold=True)
-    add_text(slide, 9.0, 4.2, 3.5, 1.3, "v2 local = 26 curated cards + 3,577 local sections + 2,000 synthetic Q&A + retrained mini/base + Layout A. Public = static cited Space + clean 5.34M chat model (models/clean_mini, chat_cli harness).", size=11, color=RGBColor(0xCB, 0xD5, 0xE1))
+    add_text(slide, 9.0, 4.15, 3.5, 1.4, "v2 local = 26 curated cards + 3,577 local sections + 2,000 synthetic Q&A + retrained mini/base + Layout A. Public = static cited Space + clean 5.34M chat model (models/clean_mini, chat_cli harness, F16 GGUF for llama.cpp).", size=10.5, color=RGBColor(0xCB, 0xD5, 0xE1))
     add_rect(slide, 0.55, 6.0, 12.23, 0.9, TEAL_LIGHT, rounded=True, radius=0.1)
-    add_text(slide, 0.85, 6.07, 11.6, 0.38, "Thank you · Questions? · Docs: README · docs/ · slides/ · Demo: python app.py · Chat: python -m basisllm.chat_cli", size=12, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
+    add_text(slide, 0.85, 6.07, 11.6, 0.38, "Thank you · Questions? · Docs: README · docs/ · slides/ · Demo: python app.py · Chat: chat_cli · GGUF: llama.cpp", size=12, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
     add_text(slide, 0.85, 6.44, 11.6, 0.34, "GitHub: github.com/Shally1986/sap-basis-mini-gpt · Space: huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo", size=10.5, color=TEAL, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
     set_notes(slide, "To close: use the grounded helper and tell us where the knowledge base is missing or wrong. As a Basis expert, reviewing and extending cards is the highest-value next step. Synthetic data should grow only from approved cards, with holdouts isolated. Option 2 — a stronger local pre-trained model with RAG over a clean licensed corpus — stays on the roadmap, with the from-scratch v2 PoC preserved separately.")
 

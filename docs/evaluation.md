@@ -104,7 +104,8 @@ Fixed test-split prompts (e.g. *Explain Build/Assemble in an SAP Basis troublesh
 - Best checkpoint: step 570, val loss **0.7563**, val ppl **2.13** (in-distribution held-out paraphrases of the same 26 cards — not unseen-card generalisation); 75.4 s, peak VRAM 975.9 MB.
 - Qualitative: at temperature 0.0–0.4 the SM37-cancelled prompt returns the correct cancellation checks; at 0.6 it can drift to the neighbouring "job stays scheduled" card. Harness defaults to **temperature 0.3**; SM59 question returned a coherent RFC checklist.
 - This model is public-safe because no HF dataset text or v2 weights were used. It is for harness testing/experimentation, not trustworthy advice.
-- Files: `models/clean_mini/best.pt` (SHA-256 `cec71ebb…`), `tokenizer.json`, `README.md`; reports `reports/training_clean_mini.json`, `eval_clean_mini.json`, `clean_model_data.json`.
+- Files: `models/clean_mini/best.pt` (SHA-256 `cec71ebb…`), `tokenizer.json`, `basis-mini-clean-mini-f16.gguf` (SHA-256 `990398f8…`), `README.md`; reports `reports/training_clean_mini.json`, `eval_clean_mini.json`, `clean_model_data.json`, `gguf_validation.json`.
+- GGUF export parity (llama.cpp build `b13368`, CPU x64): both F32 and F16 exports loaded and ran; token IDs matched `ByteBPETokenizer` exactly on 4 prompts (SM59, SM37, STMS, SU53); greedy 180-token outputs matched PyTorch exactly on all 4 prompts for both F32 and F16; embedded chat template verified in `llama-cli` on SM59. Details: `reports/gguf_validation.json`; exporter: `scripts/export_gguf.py`.
 
 ---
 
@@ -127,4 +128,8 @@ Fixed test-split prompts (e.g. *Explain Build/Assemble in an SAP Basis troublesh
 .venv\Scripts\python.exe scripts\train_clean_chat.py
 .venv\Scripts\python.exe -m basisllm.evaluate --checkpoint models\clean_mini\best.pt --data-dir data\clean_chat --splits val --samples 3 --max-new-tokens 220 --out reports\eval_clean_mini.json
 .venv\Scripts\python.exe -m basisllm.chat_cli
+
+# GGUF export + metadata/tensor-parity/reproducibility checks
+.venv\Scripts\python.exe scripts\export_gguf.py
+.venv\Scripts\python.exe -m pytest -q tests\test_gguf.py
 ```

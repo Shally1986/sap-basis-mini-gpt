@@ -18,6 +18,7 @@
 |---|---|---|
 | **Static Hugging Face Space** | https://huggingface.co/spaces/shally1986/sap-basis-mini-gpt-demo · direct: https://shally1986-sap-basis-mini-gpt-demo.static.hf.space | Friend-ready, browser-only grounded helper (26 curated cards, JS BM25, cited answers, sources, “No reliable match” fallback). No backend, no dataset excerpts, no LLM weights. Runs free on Static Spaces (Gradio Spaces now require PRO). |
 | **Clean public chat model** | `models/clean_mini/best.pt` + `tokenizer.json` · [GitHub Release **v0.3.0**](https://github.com/Shally1986/sap-basis-mini-gpt/releases/tag/v0.3.0) | 5.34M from-scratch chat model trained **only** on the MIT synthetic Q&A (no HF dataset, no v2 weights). Val loss 0.7563 / ppl 2.13. Downloadable from the repo/Release and usable with the chat harness below. |
+| **GGUF for llama.cpp** | `models/clean_mini/basis-mini-clean-mini-f16.gguf` (10.76 MB) · Release **v0.3.0** asset | Same clean model exported to llama.cpp's `llama` architecture with tokenizer + chat template embedded; runs on CPU/GPU without Python or PyTorch. Verified against PyTorch in llama.cpp `b13368` (exact tokens + greedy outputs on 4 prompts). |
 | **Chat harness** | `python -m basisllm.chat_cli` | Single-shot or interactive chat with the clean model; defaults tailored to the tiny model (temperature 0.3). See [`models/clean_mini/README.md`](models/clean_mini/README.md). |
 | **Full local version** | this repository + local dataset/checkpoints | Layout A app (`app.py`), retrieval + local dataset excerpts, v2 mini/base experimental panel, reports, docs, deck. |
 
@@ -25,7 +26,12 @@
 # chat with the clean public model (already committed in this repo)
 .venv\Scripts\python.exe -m basisllm.chat_cli
 .venv\Scripts\python.exe -m basisllm.chat_cli --question "SM59 RFC connection test fails after a password change"
+
+# or run the GGUF in llama.cpp (no Python/PyTorch needed)
+llama-cli -m models\clean_mini\basis-mini-clean-mini-f16.gguf -st --temp 0.3 --top-p 0.9 --top-k 40 -n 220 -s 42
 ```
+
+The GGUF uses llama.cpp's `llama` graph with adjacent-pair RoPE, tied embeddings and an embedded chat template; re-export it with `.venv\Scripts\python.exe scripts\export_gguf.py` (`gguf` is in `[dev]`/`[gguf]`). Details and validation: [`models/clean_mini/README.md`](models/clean_mini/README.md) and `reports/gguf_validation.json`.
 
 > The clean chat model is a small synthetic-Q&A PoC: it can confuse neighbouring card topics, so keep temperature ~0.2–0.4 and treat answers as unverified. For trustworthy cited answers use the grounded helper / static Space. The v2 checkpoints trained on the local dataset are **not** published.
 
@@ -181,22 +187,22 @@ Environment bootstrap is in [`docs/setup.md`](docs/setup.md); full reproduction 
 │   ├── basis_kb.yaml                   # 26 original curated Basis cards (MIT)
 │   ├── retrieval_eval.yaml             # 52 curated + 6 out-of-scope eval questions
 │   └── synthetic/                      # 2,000 synthetic Q&A + manifest
-├── models/clean_mini/                  # clean public chat model (best.pt + tokenizer + model card)
+├── models/clean_mini/                  # clean public chat model (best.pt, tokenizer, F16 GGUF + model card)
 ├── spaces/hf_space/                    # public-safe static HF Space (HTML/CSS/JS, kb_data.js)
 ├── data/ · checkpoints/ · runs/        # local only (gitignored except clean model file)
 ├── reports/
 │   ├── summary.json · retrieval_eval.json · training_data_v2.json
 │   ├── data_stats.json · tokenizer_stats.json
 │   ├── training_{mini,base,clean_mini}.json · eval_{mini,base,clean_mini}.json · eval_synth_{mini,base}.json
-│   ├── clean_model_data.json
+│   ├── clean_model_data.json · gguf_validation.json
 │   ├── figures/                        # charts + v2 demo screenshots + results_overview.png
 │   └── v1/                             # preserved v1 reports/charts/screenshots
 ├── docs/                               # architecture, cards, evaluation, deployment, setup, runbook, process log
 ├── slides/                             # outline, build_deck.py, final 19-slide PPTX
 ├── scripts/                            # data prep, tokenizer, synthetic, retrieval eval, clean model training,
-│                                       # sync_public_space, reports
+│                                       # sync_public_space, export_gguf, reports
 ├── src/basisllm/                       # tokenizer, retrieval, model, train, generate, chat_cli, evaluate, reporting
-├── tests/                              # 20 tests: tokenizer, model, data, retrieval, synthetic, clean model, public Space (Node parity)
+├── tests/                              # 23 tests: tokenizer, model, data, retrieval, synthetic, clean model, GGUF, public Space (Node parity)
 └── .github/workflows/ci.yml            # ruff (incl. spaces/hf_space) + pytest on CPU PyTorch
 ```
 
@@ -207,7 +213,7 @@ Environment bootstrap is in [`docs/setup.md`](docs/setup.md); full reproduction 
 .venv\Scripts\ruff.exe check src tests app.py scripts slides spaces\hf_space
 ```
 
-20 tests cover BPE training/round-trip/specials, model shapes/causality/KV-cache parity, packed dataset masks/splits, curated KB schema safety, retrieval ranking/fallback/extractive dataset answers, synthetic dataset integrity/holdout isolation, clean public model checksum/load/generation, static Space boundary + JS parity (52/52 + 6/6), and generation parity. CI runs ruff + pytest on CPU PyTorch without the local dataset or GPU.
+23 tests cover BPE training/round-trip/specials, model shapes/causality/KV-cache parity, packed dataset masks/splits, curated KB schema safety, retrieval ranking/fallback/extractive dataset answers, synthetic dataset integrity/holdout isolation, clean public model checksum/load/generation, GGUF metadata/tensor parity with PyTorch + byte-identical re-export, static Space boundary + JS parity (52/52 + 6/6), and generation parity. CI runs ruff + pytest on CPU PyTorch without the local dataset, GPU or llama.cpp binary.
 
 ## Documentation
 
@@ -215,8 +221,8 @@ Environment bootstrap is in [`docs/setup.md`](docs/setup.md); full reproduction 
 - [Data card](docs/data_card.md) — real dataset audit v2 (no cap), PII handling, synthetic data provenance & validation.
 - [Model card](docs/model_card.md) — tiny LLM v2 training, metrics, intended use, limitations; role in combined demo.
 - [Evaluation](docs/evaluation.md) — retrieval evaluation, tiny LLM v2 metrics (v1 vs v2, unseen-card synthetic), samples and failure analysis.
-- [Deployment](docs/deployment.md) — public-safe static Hugging Face Space + downloadable clean chat model/harness.
-- [Clean model card](models/clean_mini/README.md) — public 5.34M chat model, usage, chat template, limitations.
+- [Deployment](docs/deployment.md) — public-safe static Hugging Face Space + downloadable clean chat model/harness + GGUF/llama.cpp.
+- [Clean model card](models/clean_mini/README.md) — public 5.34M chat model, GGUF/llama.cpp usage, chat template, limitations.
 - [Setup](docs/setup.md) · [Runbook](docs/runbook.md) · [Process log](docs/process_log.md)
 - [Presentation](slides/SAP_Basis_Mini_GPT_PoC.pptx) — full 19-slide process deck with speaker notes.
 
