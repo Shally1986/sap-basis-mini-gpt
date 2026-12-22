@@ -15,6 +15,7 @@ data/
 checkpoints/
 runs/
 *.pt
+!models/clean_mini/best.pt
 *.pth
 *.bin
 *.parquet

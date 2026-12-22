@@ -1,0 +1,63 @@
+{
+  "run_name": "clean_mini",
+  "checkpoint": "models/clean_mini/best.pt",
+  "checkpoint_step": 570,
+  "checkpoint_val_loss": 0.7562879082714904,
+  "model_parameters": 5344512,
+  "model_config": {
+    "vocab_size": 2048,
+    "block_size": 1024,
+    "n_layer": 6,
+    "n_head": 4,
+    "n_embd": 256,
+    "mlp_hidden": 704,
+    "dropout": 0.1,
+    "bias": false,
+    "tie_weights": true
+  },
+  "device": "cuda",
+  "dtype": "bf16",
+  "splits": {
+    "val": {
+      "loss": 0.756288,
+      "perplexity": 2.1304,
+      "scored_tokens": 47880,
+      "examples": 208,
+      "blocks": 69,
+      "eval_seconds": 0.91
+    }
+  },
+  "samples": [
+    {
+      "id": "syn_train_00420",
+      "group": "synthetic_database-performance-slow",
+      "prompt": "Quick question: sT03N shows high database time. How do I find the cause?",
+      "generated": "Start by collecting evidence for **Database response time is slow or DB time is high** using `ST03N`, `STAD`, `ST05`, `DBACOCKPIT`, `SM66`, `SM50`, `SM21`.\n\nFirst checks:\n- ST03N / STAD: confirm DB time is the dominant component and identify the top transactions, programs and time window.\n- DBACOCKPIT or HANA cockpit: review expensive statements, active sessions, wait events, CPU, memory, IO and alerts for the same period; work with the DBA.\n- ST05 or HANA SQL trace and analysis: capture a representative slow transaction and identify the heavy SQL statements.\n- Check recent changes: data volume growth, new or changed programs, database statistics, indexes, HANA revision or parameter changes.\n\nLikely causes:\n- New or changed SQL execution plan, missing or outdated statistics or indexes\n- Expensive query reading too much data or repeatedly executed\n- Database resource contention in CPU, memory, I/O, locks, log",
+      "generated_chars": 921,
+      "generation_seconds": 5.83
+    },
+    {
+      "id": "syn_train_00096",
+      "group": "synthetic_collecting-evidence-for-sap-support",
+      "prompt": "We see IDoc, RFC and transport errors in the same incident. Which logs?",
+      "generated": "In SM59, check the RFC destination settings, target availability, then credentials. For external inbound, check the status before and after application posting and the application log or error message to see whether the failure is an authorization or data. Also verify master data and customizing referenced by the IDoc, such as partner, material, or company code, and compare with a successful IDoc of the same type. Check SM21 and receiver logs around the processing time. After correcting the profile or port issue, reprocess via BD87 or the application-specific reprocessing transaction and verify the final status and application document.",
+      "generated_chars": 644,
+      "generation_seconds": 3.04
+    },
+    {
+      "id": "syn_train_01435",
+      "group": "synthetic_trfc-qrfc-queue-errors",
+      "prompt": "I am handling an incident involving tRFC errors or stuck qRFC queues in SM58, SMQ1, SMQ2. Where do I start?",
+      "generated": "### tRFC errors or stuck qRFC queues in SM58, SMQ1, SMQ2\n\n**Likely causes**\n- RFC destination or target system unavailable, or connection test failing in SM59\n- Target system error, lock, update problem or application error in the called function module\n- Queue blocked by a preceding LUW or entry in qRFC ordering, or incorrect queue state\n- Authorization, user or credential problem, or network interruption\n\n**Checks to run**\n1. SM59: test the RFC destination used by the queue entry; verify target availability and credentials.\n2. SM58: inspect error entries including destination, function module, user, error message and timestamp; check whether entries can be repeated after the cause is fixed.\n3. SMQ1 outbound and SMQ2 inbound: identify the stuck queue, the first blocking entry, the owner and status, and whether preceding entries are in error.\n4. Target system: check SM21 and application logs for the called function, IDoc or update; verify no locks or update errors block",
+      "generated_chars": 984,
+      "generation_seconds": 5.17
+    }
+  ],
+  "sample_settings": {
+    "max_new_tokens": 220,
+    "temperature": 0.7,
+    "top_k": 40,
+    "top_p": 0.9,
+    "seed": 42
+  }
+}

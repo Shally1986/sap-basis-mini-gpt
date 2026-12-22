@@ -1,0 +1,30 @@
+{
+  "name": "BasisMini Clean Mini Chat",
+  "source": "knowledge/synthetic/{train,test_unseen_cards}.jsonl (MIT, derived only from knowledge/basis_kb.yaml)",
+  "dataset_text_used": false,
+  "split": {
+    "train": 1792,
+    "val": 208,
+    "per_card_val_fraction": 0.1
+  },
+  "tokenizer": {
+    "vocab_size": 2048,
+    "merges": 1787,
+    "train_chars": 2033852
+  },
+  "token_stats": {
+    "train": {
+      "examples": 1792,
+      "mean_tokens": 354.7,
+      "p95_tokens": 531,
+      "max_tokens": 595
+    },
+    "val": {
+      "examples": 208,
+      "mean_tokens": 339.5,
+      "p95_tokens": 532,
+      "max_tokens": 568
+    }
+  },
+  "config_path": "data/clean_chat/config.yaml"
+}

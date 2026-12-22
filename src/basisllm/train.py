@@ -170,7 +170,9 @@ def train_from_config(config_path: str | Path) -> dict:
     optimizer = build_optimizer(model, base_lr, float(train_cfg.get("weight_decay", 0.1)))
 
     # Copy tokenizer next to checkpoints so each checkpoint directory is self-contained.
-    shutil.copyfile(tokenizer_path, out_dir / "tokenizer.json")
+    tok_dst = (out_dir / "tokenizer.json").resolve()
+    if tokenizer_path.resolve() != tok_dst:
+        shutil.copyfile(tokenizer_path, tok_dst)
 
     gpu_name = torch.cuda.get_device_name(0) if device.startswith("cuda") else "CPU"
     hardware = {

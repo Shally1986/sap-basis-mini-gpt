@@ -73,8 +73,15 @@ def main() -> None:
         print(f"[eval] {split}: loss={loss:.4f} | ppl={ppl:.2f} | scored_tokens={scored_tokens}")
 
     if args.samples > 0:
-        test_examples = load_jsonl(data_dir / "test.jsonl")
-        chosen = test_examples[args.sample_offset : args.sample_offset + args.samples]
+        sample_examples = None
+        for split_name in ["test", *args.splits, "val", "train"]:
+            candidate = data_dir / f"{split_name}.jsonl"
+            if candidate.exists():
+                sample_examples = load_jsonl(candidate)
+                break
+        if sample_examples is None:
+            raise FileNotFoundError(f"No sample source JSONL found in {data_dir}")
+        chosen = sample_examples[args.sample_offset : args.sample_offset + args.samples]
         for ex in chosen:
             t0 = time.perf_counter()
             generated = generate_answer(
