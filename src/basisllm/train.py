@@ -18,7 +18,7 @@ from torch.utils.data import DataLoader
 
 from .data import PackedChatDataset
 from .model import GPT, GPTConfig, count_parameters
-from .utils import pick_device, resolve_path, set_seed, write_json
+from .utils import display_path, pick_device, resolve_path, set_seed, write_json
 
 
 def load_yaml(path: str | Path) -> dict:
@@ -177,7 +177,6 @@ def train_from_config(config_path: str | Path) -> dict:
     gpu_name = torch.cuda.get_device_name(0) if device.startswith("cuda") else "CPU"
     hardware = {
         "device": device,
-        "gpu_name": gpu_name,
         "torch_version": torch.__version__,
         "cuda_version": torch.version.cuda,
         "dtype": dtype,
@@ -331,7 +330,7 @@ def train_from_config(config_path: str | Path) -> dict:
         "run_name": run_name,
         "status": "completed" if stop_reason == "max_epochs" else "early_stopped",
         "stop_reason": stop_reason,
-        "config_path": str(config_path),
+        "config_path": display_path(config_path),
         "hardware": hardware,
         "model_config": gpt_config.to_dict(),
         "model_parameters": n_params,
@@ -366,8 +365,8 @@ def train_from_config(config_path: str | Path) -> dict:
         "tokens_per_sec_avg": round(tokens_seen / max(wall_time, 1e-9), 1),
         "peak_vram_mb": peak_vram_mb,
         "checkpoints": {
-            "best": str(out_dir / "best.pt"),
-            "latest": str(out_dir / "latest.pt"),
+            "best": display_path(out_dir / "best.pt"),
+            "latest": display_path(out_dir / "latest.pt"),
         },
     }
     report_path = reports_dir / f"training_{run_name}.json"

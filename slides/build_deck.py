@@ -234,7 +234,7 @@ def build() -> None:
     add_text(slide, 0.8, 2.6, 8.4, 1.15, "From building a tiny LLM from scratch to trustworthy, cited SAP Basis answers", size=25, color=WHITE)
     add_rect(slide, 0.82, 4.05, 1.6, 0.07, AMBER)
     add_text(slide, 0.8, 4.3, 8.15, 1.4,
-             "v1 proved a full from-scratch LLM stack runs on a single GPU — but its free-form answers were wrong. "
+             "v1 proved a full from-scratch LLM stack runs on a single 8 GB GPU — but its free-form answers were wrong. "
              "v2 combines a cited, retrieval-grounded Basis helper (primary) with a retrained, clearly separated tiny-LLM panel (experimental).",
              size=15, color=RGBColor(0xCB, 0xD5, 0xE1))
     add_text(slide, 0.8, 6.55, 8.3, 0.35, "github.com/Shally1986/sap-basis-mini-gpt", size=10.5, color=RGBColor(0x94, 0xA3, 0xB8))
@@ -243,7 +243,7 @@ def build() -> None:
         ("6 / 6", "out-of-scope questions refused (no guess)"),
         ("2,000", "synthetic Q&A pairs from 26 curated cards"),
         ("100%", "tokenizer text used: 10.6M characters, no cap"),
-        ("2.6–3.2 min", "tiny-LLM training time per model on 8 GB NVIDIA GPU"),
+        ("2.6–3.2 min", "tiny-LLM training time per model on an 8 GB GPU"),
     ]
     y = 0.95
     for value, label in facts:
@@ -281,10 +281,7 @@ def build() -> None:
     slide = base_slide(prs, "02 · Setup", "Hardware and environment", 3)
     env_rows = [
         ["Component", "Value"],
-        ["CPU", "-"],
-        ["RAM", "-"],
-        ["GPU", "8 GB NVIDIA GPU"],
-        ["OS", "-"],
+        ["GPU", "NVIDIA · 8 GB VRAM"],
         ["Python", "3.12.15 (uv-managed, workspace .python/)"],
         ["PyTorch / CUDA", "2.16.0+cu132 · CUDA 13.2 runtime"],
         ["Other tools", "Gradio 6.34 · pandas 3.1 · python-pptx 1.0.2"],
@@ -300,7 +297,7 @@ def build() -> None:
         "17 CPU tests + ruff in GitHub Actions CI",
         "Two v1 CI runs + v2 CI run all passed",
     ], accent=BLUE, body_size=12.5)
-    add_text(slide, 0.55, 6.3, 12.2, 0.55, "No CUDA toolkit, WSL or Docker needed — PyTorch wheels bundle CUDA 13.2. Raw dataset and dataset-derived checkpoints never leave the local environment.", size=11.5, color=MUTED, italic=True)
+    add_text(slide, 0.55, 6.3, 12.2, 0.55, "No CUDA toolkit, WSL or Docker needed — PyTorch wheels bundle CUDA 13.2. Raw dataset and dataset-derived checkpoints are never published.", size=11.5, color=MUTED, italic=True)
     set_notes(slide, "The environment is unchanged from v1: a single 8 GB NVIDIA GPU. Everything project-specific lives under the workspace. For v2 we additionally used the locally installed OpenCode CLI to call zero-cost OpenCode Go models for synthetic paraphrases. No paid API key was used.")
 
     # 4 ---------------------------------------------------------------- Dataset audit
@@ -472,7 +469,7 @@ def build() -> None:
     ]
     add_table(slide, 6.8, 1.5, 5.98, 4.25, train_rows, col_widths=[2.15, 1.55, 1.55], font_size=12.5, row_height=0.46)
     add_rect(slide, 6.8, 6.0, 5.98, 0.5, AMBER_LIGHT, rounded=True, radius=0.12)
-    add_text(slide, 6.98, 6.09, 5.65, 0.34, "Both runs under 2 GB VRAM · 2.6–3.2 minutes on 8 GB NVIDIA GPU", size=12, color=TEXT, bold=True)
+    add_text(slide, 6.98, 6.09, 5.65, 0.34, "Both runs under 2 GB VRAM · 2.6–3.2 minutes on an 8 GB GPU", size=12, color=TEXT, bold=True)
     set_notes(slide, "For v2, both tiny models were retrained on the larger data mix. No length cap, tokenizer on 100% of training text, and 1,693 synthetic Q&A pairs in training. Training is still transparent and small: mini used 1,620 of 1,930 planned steps before early stopping, base used 1,500 of 2,580. Both fit under 2 GB VRAM and finish in under three and a half minutes.")
 
     # 11 --------------------------------------------------------------- LLM v2 results
@@ -581,7 +578,7 @@ def build() -> None:
         "Requires clean, lawful data and your expert review",
     ], accent=BLUE, body_size=13)
     add_rect(slide, 0.55, 6.55, 12.23, 0.45, AMBER_LIGHT, rounded=True, radius=0.12)
-    add_text(slide, 0.8, 6.63, 11.8, 0.3, "The bottleneck is data, not compute: 8 GB NVIDIA GPU trains these tiny models in ~3 minutes; trustworthy coverage needs expert-curated knowledge.", size=11.5, color=TEXT, bold=True)
+    add_text(slide, 0.8, 6.63, 11.8, 0.3, "The bottleneck is data, not compute: an 8 GB GPU trains these tiny models in ~3 minutes; trustworthy coverage needs expert-curated knowledge.", size=11.5, color=TEXT, bold=True)
     set_notes(slide, "The user chose Option 1 now and deferred Option 2. Option 1 is fully implemented: grounded helper, full-data retrain, synthetic data, layout A. The clean synthetic-only model is published with both a Python chat harness and a llama.cpp-compatible F16 GGUF whose tokens and greedy outputs match PyTorch. Option 2 — a more capable pre-trained local model with RAG over a clean Basis corpus — stays on the roadmap. The most valuable immediate improvement is expanding and expert-reviewing the curated knowledge base, because 26 cards cannot cover the full Basis landscape.")
 
     # 17 --------------------------------------------------------------- Limitations
@@ -598,7 +595,7 @@ def build() -> None:
     add_card(slide, 6.78, 1.5, 6.0, 4.95, "Lessons learned", [
         "Data quality and task design dominated model size; v1's metric drop did not mean useful answers",
         "For trust, separate 'retrieve and cite' from 'generate': deterministic grounded composition beats a tiny LLM for facts",
-        "Full-data + synthetic retrain is cheap on 8 GB NVIDIA GPU and still valuable as an engineering artifact",
+        "Full-data + synthetic retrain is cheap on an 8 GB GPU and still valuable as an engineering artifact",
         "Synthetic Q&A generation works well when strictly sourced from curated cards and validated",
         "Expert feedback (the user is a Basis expert) was the most valuable evaluation signal",
         "Always show sources, confidence and when you don't know",
@@ -657,7 +654,7 @@ def build() -> None:
     add_rect(slide, 8.7, 1.55, 4.08, 4.05, NAVY, rounded=True, radius=0.06)
     add_text(slide, 9.0, 1.8, 3.5, 0.45, "Bottom line", size=20, color=AMBER, bold=True)
     add_text(slide, 9.0, 2.35, 3.5, 2.0,
-             "A tiny LLM from scratch runs on a single GPU in minutes — but trustworthy Basis answers come from cited retrieval over curated knowledge, not from 5–8M parameters.",
+             "A tiny LLM from scratch trains on a single 8 GB GPU in minutes — but trustworthy Basis answers come from cited retrieval over curated knowledge, not from 5–8M parameters.",
              size=14, color=WHITE, bold=True)
     add_text(slide, 9.0, 4.15, 3.5, 1.4, "v2 local = 26 curated cards + 3,577 local sections + 2,000 synthetic Q&A + retrained mini/base + Layout A. Public = static cited Space + clean 5.34M chat model (models/clean_mini, chat_cli harness, F16 GGUF for llama.cpp).", size=10.5, color=RGBColor(0xCB, 0xD5, 0xE1))
     add_rect(slide, 0.55, 6.0, 12.23, 0.9, TEAL_LIGHT, rounded=True, radius=0.1)

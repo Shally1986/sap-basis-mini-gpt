@@ -28,7 +28,7 @@ This directory contains a **clean, downloadable from-scratch tiny chat model** t
 | Train tokens / blocks | 635,677 raw tokens → 621 packed blocks; 439,875 scored assistant tokens |
 | Optimiser | AdamW (β 0.9/0.95), weight decay 0.1, peak LR 1e-3, 40 warmup + cosine, grad clip 1.0, bf16 |
 | Batch / steps | 8 blocks × 1,024 tokens · 1,092 planned, best at step 570, early stop |
-| Training time / hardware | 75.4 s on 8 GB NVIDIA GPU · peak VRAM 975.9 MB |
+| Training time / hardware | 75.4 s on an 8 GB NVIDIA GPU · peak VRAM 975.9 MB |
 | Val loss / ppl | **0.7563 / 2.13** (208 held-out synthetic paraphrases, same 26 cards — in-distribution, not unseen-card generalisation) |
 | Training script | `scripts/train_clean_chat.py` |
 | Training report | `reports/training_clean_mini.json` |

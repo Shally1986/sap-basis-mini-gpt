@@ -22,8 +22,10 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -34,8 +36,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from basisllm.retrieval import load_cards, tokenize  # noqa: E402
 from basisllm.utils import write_json  # noqa: E402
 
-OPENCODE_EXE = "opencode-cli"
-OPENCODE_TEMP_DIR = ROOT / "data" / "synth_work"
+OPENCODE_EXE = os.environ.get("OPENCODE_CLI") or shutil.which("opencode-cli") or "opencode-cli"
+OPENCODE_TEMP_DIR = Path(tempfile.gettempdir()) / "basisllm_synth_work"
 DEFAULT_MODELS = [
     "opencode-go/subq-savant-1.4-free",
     "opencode-go/iceman-contributor-free",

@@ -4,11 +4,11 @@
 
 > **Two model tracks now exist:**
 > 1. **v2 mini/base (not published):** trained on local HF dataset sections + synthetic Q&A; documented below; checkpoints stay local.
-> 2. **Clean Mini Chat (public, published on GitHub):** a separate 5.34M model trained **only** on the MIT synthetic Q&A (all 26 cards seen; 1,792 train / 208 val stratified paraphrases); best val loss **0.7563 / ppl 2.13** at step 570, 75.4 s on 8 GB NVIDIA GPU. Files: `models/clean_mini/{best.pt,tokenizer.json,basis-mini-clean-mini-f16.gguf,README.md}`; harness: `python -m basisllm.chat_cli` (default temperature 0.3; recommended 0.2–0.4) or llama.cpp with the F16 GGUF (embedded chat template). It is downloadable from GitHub/Release v0.3.0, contains no dataset-derived weights, and is a research chat artifact — not a reliable Basis advisor. Full card: [`models/clean_mini/README.md`](../models/clean_mini/README.md).
+> 2. **Clean Mini Chat (public, published on GitHub):** a separate 5.34M model trained **only** on the MIT synthetic Q&A (all 26 cards seen; 1,792 train / 208 val stratified paraphrases); best val loss **0.7563 / ppl 2.13** at step 570, 75.4 s on an 8 GB NVIDIA GPU. Files: `models/clean_mini/{best.pt,tokenizer.json,basis-mini-clean-mini-f16.gguf,README.md}`; harness: `python -m basisllm.chat_cli` (default temperature 0.3; recommended 0.2–0.4) or llama.cpp with the F16 GGUF (embedded chat template). It is downloadable from GitHub/Release v0.3.0, contains no dataset-derived weights, and is a research chat artifact — not a reliable Basis advisor. Full card: [`models/clean_mini/README.md`](../models/clean_mini/README.md).
 
 ## Overview
 
-BasisMini contains two decoder-only models built from scratch in PyTorch primitives and trained locally on the 8 GB NVIDIA GPU. Both were **retrained for v2** on the full cleaned dataset (no length cap), a tokenizer trained on 100% of the training text, and 1,693 synthetic Q&A pairs derived from 22 curated cards.
+BasisMini contains two decoder-only models built from scratch in PyTorch primitives and trained locally on a single 8 GB NVIDIA GPU. Both were **retrained for v2** on the full cleaned dataset (no length cap), a tokenizer trained on 100% of the training text, and 1,693 synthetic Q&A pairs derived from 22 curated cards.
 
 | Name | Layers | d_model | Heads | MLP hidden | Vocab | Context | Parameters |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -19,7 +19,7 @@ No pre-trained weights, `transformers`, `tokenizers`, `accelerate` or external L
 
 ## Intended use
 
-- Demonstrate the complete local LLM engineering workflow (BPE tokenizer, Transformer, training loop, KV cache, evaluation, demo) on a single GPU.
+- Demonstrate the complete local LLM engineering workflow (BPE tokenizer, Transformer, training loop, KV cache, evaluation, demo) on consumer hardware.
 - Serve as a separate **experimental** panel to compare the tiny model's raw output with the cited, retrieval-grounded answer.
 - Research/portfolio artifact and a base for future work (cleaner corpus, larger models, guarded LLM rephrasing).
 
@@ -58,7 +58,7 @@ No pre-trained weights, `transformers`, `tokenizers`, `accelerate` or external L
 | Tokens seen | 26.54M | 18.43M |
 | Peak allocated VRAM | 1,919.6 MB | 1,494.2 MB |
 | Seed | 1337 | 1337 |
-| Hardware | 8 GB NVIDIA GPU | same |
+| Hardware | Single 8 GB NVIDIA GPU | same |
 
 ## Evaluation (v2)
 

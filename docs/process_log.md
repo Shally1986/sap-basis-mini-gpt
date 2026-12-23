@@ -18,7 +18,7 @@ Date: 2026-12-22 · Hardware: single 8 GB NVIDIA GPU
   - `uv venv --python 3.12 .venv`.
 - PyTorch install: first background `uv pip install torch --torch-backend=auto` downloaded 24 packages for 23+ minutes and failed with a file-lock error on `nvidia_cublas`; a re-run reused cache and installed `torch 2.16.0+cu132` with CUDA 13.x runtime wheels.
 - Installed project with `uv pip install -e .[dev]` (after adding a placeholder README required by hatchling): gradio 6.34.0, pandas 3.1.2, pyarrow 27.0.0, matplotlib 3.11.2, python-pptx 1.0.2, ruff 0.17.8, pytest 9.2.0.
-- `scripts/check_env.py`: CUDA available, 8 GB NVIDIA GPU, 8.0 GB VRAM, bf16 matmul OK.
+- `scripts/check_env.py`: CUDA available, 8 GB VRAM, bf16 matmul OK.
 - Wrote initial package, tests, configs, CI. Fixed one tokenizer test (special-token list for a tiny constructed tokenizer) and two ruff findings; `pytest` 11 passed.
 
 ## 3. Data preparation iterations
@@ -71,7 +71,7 @@ Date: 2026-12-22 · Hardware: single 8 GB NVIDIA GPU
 
 ## 9. GitHub and CI
 
-- GitHub CLI commands were authenticated outside the repository; no token was printed, logged or committed.
+- Authenticated the GitHub CLI outside the repository; no token was printed, logged or committed.
 - Configured repo-local Git identity: `Shally1986 <136083751+Shally1986@users.noreply.github.com>`.
 - Created public repository **https://github.com/Shally1986/sap-basis-mini-gpt** with description and topics (`llm`, `from-scratch`, `pytorch`, `transformer`, `bpe-tokenizer`, `gpt`, `sap-basis`, `proof-of-concept`, `local-llm`, `gradio`).
 - Pushed `main` with five logical commits:

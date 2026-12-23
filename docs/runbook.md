@@ -8,7 +8,7 @@ cd sap-basis-mini-gpt
 
 > Raw Hugging Face data, processed JSONL, tokenizer files and checkpoints are local/gitignored. Curated cards and the 2,000 synthetic Q&A pairs are committed and public-safe.
 
-## 1. Environment (one-time; already done)
+## 1. Environment (one-time)
 
 ```powershell
 $env:UV_PYTHON_INSTALL_DIR = "$PWD\.python"
@@ -20,7 +20,7 @@ uv pip install -e ".[dev]"
 .venv\Scripts\python.exe scripts\check_env.py
 ```
 
-Expected: `cuda_available: true`, `gpu_name: 8 GB NVIDIA GPU`, `bf16_matmul_ok: true`.
+Expected: `cuda_available: true`, `gpu_name:` your GPU, `bf16_matmul_ok: true`.
 
 ## 2. Real dataset v2 (all kept rows, no character cap)
 
@@ -43,6 +43,8 @@ To regenerate the 2,000 synthetic pairs (optional; needs `opencode-cli.exe` and 
 ```powershell
 .venv\Scripts\python.exe scripts\generate_synthetic.py
 ```
+
+The CLI is found on `PATH`; otherwise set `OPENCODE_CLI` to its full path.
 
 - Uses `opencode-go/subq-savant-1.4-free`, `opencode-go/iceman-contributor-free`, `opencode-go/beam-contributor` (all $0/1M per OpenCode pricing; `beam-contributor` is limited-time/region).
 - 130 calls total (5 per card, 12 pairs per call, 6 workers) took ~19 min in this session.
@@ -74,7 +76,7 @@ Expected (8 GB NVIDIA GPU, bf16; configs use `data_dir: data/training`):
 | `mini` | 1,930 | 1,380 | 3.1096 / 22.41 | 192.5 s | 1,919.6 MB |
 | `base` | 2,580 | 1,300 | 3.1243 / 22.74 | 157.0 s | 1,494.2 MB |
 
-Artifacts: `checkpoints/<name>/{best.pt,latest.pt,tokenizer.json}` (local), `runs/<name>/metrics.jsonl` (local), `reports/training_<name>.json` (committed). v1 checkpoints were preserved under `checkpoints/v1/` on a local GPU; v1 reports under `reports/v1/`.
+Artifacts: `checkpoints/<name>/{best.pt,latest.pt,tokenizer.json}` (local), `runs/<name>/metrics.jsonl` (local), `reports/training_<name>.json` (committed). v1 checkpoints were preserved locally under `checkpoints/v1/`; v1 reports under `reports/v1/`.
 
 ## 6. Evaluate tiny LLMs v2
 

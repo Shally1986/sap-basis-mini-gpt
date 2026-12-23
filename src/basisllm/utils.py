@@ -20,6 +20,13 @@ def resolve_path(path: str | Path) -> Path:
     return p if p.is_absolute() else repo_root() / p
 
 
+def display_path(path: str | Path) -> str:
+    """Return a repo-relative POSIX path for reports, so no machine-specific path is recorded."""
+    p = resolve_path(path).resolve()
+    root = repo_root().resolve()
+    return p.relative_to(root).as_posix() if p.is_relative_to(root) else p.name
+
+
 def set_seed(seed: int) -> None:
     """Seed Python, NumPy and PyTorch (CPU + CUDA) as far as practical."""
     import numpy as np

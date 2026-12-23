@@ -114,7 +114,7 @@ Example: *“My background job was cancelled in SM37. What should I check first?
 
 ## Quickstart
 
-Everything lives under `the repository folder`; project Python/packages are in `.venv/`.
+Run everything from the repository root; project Python/packages are in `.venv/`.
 
 ```powershell
 cd sap-basis-mini-gpt
@@ -131,7 +131,7 @@ cd sap-basis-mini-gpt
 # 3. Tokenizer on 100% of v2 training text (no cap)
 .venv\Scripts\python.exe scripts\build_tokenizer.py
 
-# 4. Train both tiny LLMs on the 8 GB NVIDIA GPU (v2 splits + synthetic Q&A)
+# 4. Train both tiny LLMs on the GPU (v2 splits + synthetic Q&A)
 .venv\Scripts\python.exe -m basisllm.train --config configs\mini.yaml
 .venv\Scripts\python.exe -m basisllm.train --config configs\base.yaml
 

@@ -240,7 +240,7 @@ def build_demo(default_checkpoint: str = DEFAULT_CHECKPOINT) -> gr.Blocks:
                   A deterministic composer renders the best-matching card's likely causes, checks, next steps, cautions and escalation criteria with a citation such as `[KB-13]`.
                   When no curated card matches well enough, it either extracts labelled snippets from a strongly matching local dataset section (`[DS:row_00045]`) or returns **“No reliable match”** — it never invents an answer.
                 - **Sources:** the retrieved items with scores and excerpts. Dataset excerpts are local-only and are not redistributed in the repository.
-                - **Tiny LLM (experimental):** decoder-only GPT implemented from scratch (byte-level BPE tokenizer, RoPE, RMSNorm, SwiGLU, tied embeddings, KV-cache sampler), trained locally on this 8 GB NVIDIA GPU.
+                - **Tiny LLM (experimental):** decoder-only GPT implemented from scratch (byte-level BPE tokenizer, RoPE, RMSNorm, SwiGLU, tied embeddings, KV-cache sampler), trained locally on a single 8 GB GPU.
                 - **Not affiliated with or endorsed by SAP SE.**
                 """
             )
